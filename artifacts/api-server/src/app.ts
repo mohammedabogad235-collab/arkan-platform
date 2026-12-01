@@ -50,6 +50,7 @@ const configuredOrigins = [
     : ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"]),
 ].filter((origin): origin is string => Boolean(origin));
 const allowedOrigins = new Set(configuredOrigins.map(normalizeOrigin));
+const nativeAppOrigins = new Set(["http://localhost", "capacitor://localhost"]);
 
 app.use(
   pinoHttp({
@@ -77,7 +78,12 @@ app.use((req, res, next) => {
   const requestOrigin = req.get("Host")
     ? `${forwardedProtocol || (req.secure ? "https" : "http")}://${req.get("Host")}`
     : undefined;
-  if (origin && !allowedOrigins.has(origin) && origin !== requestOrigin) {
+  if (
+    origin &&
+    !allowedOrigins.has(origin) &&
+    !nativeAppOrigins.has(origin) &&
+    origin !== requestOrigin
+  ) {
     res.status(403).json({ error: "مصدر الطلب غير مسموح" });
     return;
   }

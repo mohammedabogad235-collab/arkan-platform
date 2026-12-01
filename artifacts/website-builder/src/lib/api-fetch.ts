@@ -6,7 +6,7 @@ const configuredApiUrl = import.meta.env.VITE_API_URL?.trim() ?? "";
 const configuredBaseUrl = /^https?:\/\//i.test(configuredApiUrl)
   ? configuredApiUrl.replace(/\/+$/, "")
   : "";
-const NATIVE_API_URL = "https://arkan.fs.kg";
+const NATIVE_API_URL = "https://arkan-platform.onrender.com";
 const API_BASE_URL = Capacitor.getPlatform() === "web" ? configuredBaseUrl : NATIVE_API_URL;
 
 export function resolveApiUrl(url: string): string {
