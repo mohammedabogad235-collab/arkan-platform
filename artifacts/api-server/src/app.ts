@@ -50,7 +50,11 @@ const configuredOrigins = [
     : ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"]),
 ].filter((origin): origin is string => Boolean(origin));
 const allowedOrigins = new Set(configuredOrigins.map(normalizeOrigin));
-const nativeAppOrigins = new Set(["http://localhost", "capacitor://localhost"]);
+const nativeAppOrigins = new Set([
+  "http://localhost",
+  "https://localhost",
+  "capacitor://localhost",
+]);
 
 app.use(
   pinoHttp({
