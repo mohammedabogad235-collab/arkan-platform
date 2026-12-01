@@ -7,7 +7,7 @@ import { AuthProvider, ProtectedRoute, useAuth } from "@/lib/auth";
 import { Layout } from "@/components/layout";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { apiFetchJson } from "@/lib/api-fetch";
-import { lazy, Suspense, useCallback, type ComponentType } from "react";
+import { lazy, Suspense, useCallback, useEffect, type ComponentType } from "react";
 import { SystemGuard } from "@/components/system-guard";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
@@ -64,6 +64,41 @@ const queryClient = new QueryClient({
 });
 
 const ADMIN_STANDALONE_PATHS = ["/admin/login"];
+const SEO_SITE_ORIGIN = "https://arkan.fs.kg";
+const PUBLIC_PAGE_SEO: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "أركان ويب | تصميم وتطوير مواقع إلكترونية احترافية",
+    description:
+      "أركان ويب لتصميم وتطوير مواقع إلكترونية احترافية ومتوافقة مع الجوال، من المواقع التعريفية إلى المتاجر الإلكترونية. ابدأ مشروعك معنا.",
+  },
+  "/testimonials": {
+    title: "آراء العملاء وتجاربهم | أركان ويب",
+    description:
+      "تعرّف على تجارب عملاء أركان ويب وآرائهم في خدمات تصميم وتطوير المواقع الإلكترونية.",
+  },
+  "/privacy": {
+    title: "سياسة الخصوصية | أركان ويب",
+    description: "اطّلع على سياسة الخصوصية وكيفية تعامل أركان ويب مع بياناتك.",
+  },
+  "/terms": {
+    title: "الشروط والأحكام | أركان ويب",
+    description: "الشروط والأحكام المنظمة لاستخدام منصة وخدمات أركان ويب.",
+  },
+  "/certificate/verify": {
+    title: "التحقق من الشهادات | أركان ويب",
+    description: "تحقق من صحة الشهادات الصادرة عن أركان ويب باستخدام رقم الشهادة أو رمز QR.",
+  },
+};
+
+function setMetaContent(selector: string, attribute: "name" | "property", key: string, content: string) {
+  let element = document.head.querySelector<HTMLMetaElement>(selector);
+  if (!element) {
+    element = document.createElement("meta");
+    element.setAttribute(attribute, key);
+    document.head.appendChild(element);
+  }
+  element.content = content;
+}
 
 function PushNotificationsBridge() {
   const { isAuthenticated } = useAuth();
@@ -95,6 +130,36 @@ function PushNotificationsBridge() {
 function Router() {
   const [location] = useLocation();
   const prefersReducedMotion = useReducedMotion();
+  const path = location.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+  const seo = PUBLIC_PAGE_SEO[path];
+
+  useEffect(() => {
+    const title = seo?.title ?? "أركان ويب | خدمات رقمية";
+    const description =
+      seo?.description ?? "منصة أركان ويب لخدمات تصميم وتطوير المواقع الإلكترونية.";
+    const canonicalUrl = `${SEO_SITE_ORIGIN}${path === "/" ? "/" : path}`;
+    const robots = seo ? "index,follow,max-image-preview:large" : "noindex,follow";
+
+    document.title = title;
+    setMetaContent('meta[name="description"]', "name", "description", description);
+    setMetaContent('meta[name="robots"]', "name", "robots", robots);
+    setMetaContent('meta[property="og:title"]', "property", "og:title", title);
+    setMetaContent('meta[property="og:description"]', "property", "og:description", description);
+    setMetaContent('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+    setMetaContent('meta[property="og:image"]', "property", "og:image", `${SEO_SITE_ORIGIN}/opengraph.jpg`);
+    setMetaContent('meta[name="twitter:title"]', "name", "twitter:title", title);
+    setMetaContent('meta[name="twitter:description"]', "name", "twitter:description", description);
+    setMetaContent('meta[name="twitter:image"]', "name", "twitter:image", `${SEO_SITE_ORIGIN}/opengraph.jpg`);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+  }, [path, seo]);
+
   const isStandalone = ADMIN_STANDALONE_PATHS.some((p) => location === p || location.startsWith(p + "?"));
 
   const routes = (

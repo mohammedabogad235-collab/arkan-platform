@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
-Sitemap: https://arkan-platform.onrender.com/sitemap.xml
+Sitemap: https://arkan.fs.kg/sitemap.xml
