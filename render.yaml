@@ -3,6 +3,8 @@ services:
     name: arkan-platform
     runtime: node
     plan: free
+    domains:
+      - arkan.fs.kg
     buildCommand: corepack enable && corepack prepare pnpm@11.24.0 --activate && pnpm install --frozen-lockfile && pnpm run build
     startCommand: pnpm start
     healthCheckPath: /api/healthz
@@ -14,11 +16,11 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: PUBLIC_APP_URL
-        sync: false
+        value: https://arkan.fs.kg
       - key: FRONTEND_URL
-        sync: false
+        value: https://arkan.fs.kg
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: https://arkan.fs.kg
       - key: EMAIL_USER
         sync: false
       - key: EMAIL_PASS

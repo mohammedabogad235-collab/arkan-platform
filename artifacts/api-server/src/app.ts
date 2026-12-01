@@ -43,7 +43,7 @@ function normalizeOrigin(value: string): string {
 
 const configuredOrigins = [
   ...(process.env.ALLOWED_ORIGINS ?? "").split(",").map((origin) => origin.trim()).filter(Boolean),
-  process.env.PUBLIC_APP_URL?.trim() || "https://arkan-platform.onrender.com",
+  process.env.PUBLIC_APP_URL?.trim() || "https://arkan.fs.kg",
   process.env.FRONTEND_URL?.trim(),
   ...(process.env.NODE_ENV === "production"
     ? []

@@ -88,14 +88,16 @@ When creating a **Web Service** on Render:
    PORT=10000
    DATABASE_URL=postgresql://postgres:[PASSWORD]@[HOST]:5432/postgres
    SESSION_SECRET=<at-least-32-random-characters>
-   PUBLIC_APP_URL=https://your-backend-domain.com
-   FRONTEND_URL=https://your-frontend-domain.com
-   ALLOWED_ORIGINS=https://your-frontend-domain.com,https://your-custom-domain.com
+   PUBLIC_APP_URL=https://arkan.fs.kg
+   FRONTEND_URL=https://arkan.fs.kg
+   ALLOWED_ORIGINS=https://arkan.fs.kg
    ```
 
    `ALLOWED_ORIGINS` is a comma-separated list of exact frontend origins (scheme and hostname, without paths). Add every production frontend domain here. The backend also allows `PUBLIC_APP_URL` and `FRONTEND_URL`. In production the server refuses to start if `SESSION_SECRET` is missing or shorter than 32 characters; generate a unique random value and keep it only in the hosting provider's secret settings. Configure `NODE_VERSION=24` in Render.
 
-   **Render's build command must not run `pnpm run db:push` or `drizzle-kit push --force`.** The API applies checked-in Drizzle migrations during startup. The repository has no Render service manifest, so verify and replace the command in the Render dashboard itself.
+   **Render's build command must not run `pnpm run db:push` or `drizzle-kit push --force`.** The API applies checked-in Drizzle migrations during startup.
+
+   The Render Blueprint registers `arkan.fs.kg` as the service's custom domain. In the DNS provider for `fs.kg`, add a `CNAME` record with name `arkan` and target `arkan-platform.onrender.com`. Remove existing `A` and `AAAA` records for `arkan.fs.kg` first; Render does not support IPv6 `AAAA` records for custom domains. Then add or verify `arkan.fs.kg` in the service's Render Dashboard under **Settings → Custom Domains** and wait for TLS provisioning.
 
 ### How Full-Stack Single Deployment Works
 - `pnpm run build` compiles both the React frontend (Vite + Tailwind CSS v4) into `artifacts/website-builder/dist` and the Express backend into `artifacts/api-server/dist`.

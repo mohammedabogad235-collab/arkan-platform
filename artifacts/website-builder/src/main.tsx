@@ -10,6 +10,6 @@ const apiOrigin = /^https?:\/\//i.test(configuredApiUrl)
   : null;
 setBaseUrl(Capacitor.getPlatform() === "web"
   ? apiOrigin
-  : "https://arkan-platform.onrender.com");
+  : "https://arkan.fs.kg");
 
 createRoot(document.getElementById("root")!).render(<App />);
