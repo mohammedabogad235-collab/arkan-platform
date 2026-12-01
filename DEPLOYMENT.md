@@ -97,7 +97,7 @@ When creating a **Web Service** on Render:
 
    **Render's build command must not run `pnpm run db:push` or `drizzle-kit push --force`.** The API applies checked-in Drizzle migrations during startup.
 
-   The Render Blueprint registers `arkan.fs.kg` as the service's custom domain. DNS records are configured with the DNS provider, not uploaded to Render. For the `arkan.fs.kg` zone, point the root (`@`) `A` record to Render's load balancer at `216.24.57.1` and remove the root (`@`) `AAAA` record; Render does not support IPv6 `AAAA` records for custom domains. Then verify `arkan.fs.kg` in the service's Render Dashboard under **Settings → Custom Domains** and wait for TLS provisioning.
+   The Render Blueprint registers `arkan.fs.kg` as the service's custom domain. DNS records are configured with the DNS provider, not uploaded to Render. For this domain, Render requests a `CNAME` with hostname `arkan` and target `arkan-platform.onrender.com`; add it in the parent `fs.kg` DNS zone and remove conflicting `A`/`AAAA` records for `arkan`. The provided DNS export is for the child zone `arkan.fs.kg`, so do not add a hostname `arkan` there (that would create `arkan.arkan.fs.kg`). Then verify `arkan.fs.kg` in the service's Render Dashboard under **Settings → Custom Domains** and wait for TLS provisioning.
 
 ### How Full-Stack Single Deployment Works
 - `pnpm run build` compiles both the React frontend (Vite + Tailwind CSS v4) into `artifacts/website-builder/dist` and the Express backend into `artifacts/api-server/dist`.
