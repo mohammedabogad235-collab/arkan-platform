@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useCountdown, type CountdownParts } from "@/hooks/use-countdown";
 import { useSystemStatus } from "@/lib/use-system-status";
 
-const DEFAULT_PUBLIC_WEBSITE_URL = "https://arkan.fs.kg";
+const DEFAULT_PUBLIC_WEBSITE_URL = "https://arkan-platform.onrender.com";
 
 function pad2(n: number) {
   return String(n).padStart(2, "0");

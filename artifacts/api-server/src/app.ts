@@ -18,7 +18,7 @@ const __dirname = dirname(__filename);
 const frontendDistPath = resolve(__dirname, "../../website-builder/dist");
 const frontendIndexPath = resolve(frontendDistPath, "index.html");
 const sessionSecret = process.env.SESSION_SECRET?.trim();
-const seoSiteOrigin = "https://arkan.fs.kg";
+const seoSiteOrigin = "https://arkan-platform.onrender.com";
 const publicSeoPages: Record<string, { title: string; description: string }> = {
   "/": {
     title: "أركان ويب | تصميم وتطوير مواقع إلكترونية احترافية",
@@ -118,7 +118,7 @@ function normalizeOrigin(value: string): string {
 
 const configuredOrigins = [
   ...(process.env.ALLOWED_ORIGINS ?? "").split(",").map((origin) => origin.trim()).filter(Boolean),
-  process.env.PUBLIC_APP_URL?.trim() || "https://arkan.fs.kg",
+  process.env.PUBLIC_APP_URL?.trim() || "https://arkan-platform.onrender.com",
   process.env.FRONTEND_URL?.trim(),
   ...(process.env.NODE_ENV === "production"
     ? []

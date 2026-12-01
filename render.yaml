@@ -16,11 +16,11 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: PUBLIC_APP_URL
-        value: https://arkan.fs.kg
+        value: https://arkan-platform.onrender.com
       - key: FRONTEND_URL
-        value: https://arkan.fs.kg
+        value: https://arkan-platform.onrender.com
       - key: ALLOWED_ORIGINS
-        value: https://arkan.fs.kg
+        value: https://arkan-platform.onrender.com,https://arkan.fs.kg
       - key: EMAIL_USER
         sync: false
       - key: EMAIL_PASS

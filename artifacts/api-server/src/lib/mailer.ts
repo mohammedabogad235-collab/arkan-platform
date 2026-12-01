@@ -14,7 +14,7 @@ const SMTP_CONNECTION_TIMEOUT_MS = 10000;
 const SMTP_GREETING_TIMEOUT_MS = 10000;
 const SMTP_SOCKET_TIMEOUT_MS = 10000;
 const SMTP_SEND_TIMEOUT_MS = 15000;
-const DEFAULT_FRONTEND_URL = process.env.FRONTEND_URL?.trim() || "https://arkan.fs.kg";
+const DEFAULT_FRONTEND_URL = process.env.FRONTEND_URL?.trim() || "https://arkan-platform.onrender.com";
 
 function escapeHtml(value: string): string {
   return value

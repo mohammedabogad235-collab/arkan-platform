@@ -64,7 +64,7 @@ const queryClient = new QueryClient({
 });
 
 const ADMIN_STANDALONE_PATHS = ["/admin/login"];
-const SEO_SITE_ORIGIN = "https://arkan.fs.kg";
+const SEO_SITE_ORIGIN = "https://arkan-platform.onrender.com";
 const PUBLIC_PAGE_SEO: Record<string, { title: string; description: string }> = {
   "/": {
     title: "أركان ويب | تصميم وتطوير مواقع إلكترونية احترافية",

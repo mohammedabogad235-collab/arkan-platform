@@ -435,7 +435,7 @@ async function generateSerialNumber(executor: Pick<typeof db, "execute" | "selec
 }
 
 function buildValidationUrl(serialNumber: string): string {
-  const baseUrl = (process.env.PUBLIC_APP_URL || "https://arkan.fs.kg").replace(/\/+$/, "");
+  const baseUrl = (process.env.PUBLIC_APP_URL || "https://arkan-platform.onrender.com").replace(/\/+$/, "");
   return `${baseUrl}/certificate/verify?serial=${encodeURIComponent(serialNumber)}`;
 }
 
