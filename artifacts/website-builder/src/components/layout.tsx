@@ -107,10 +107,17 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const NavLinks = () => (
     <>
-      <Link href="/" className="text-sm font-medium text-foreground hover:text-primary transition-colors">الرئيسية</Link>
-      <Link href="/testimonials" className="text-sm font-medium text-foreground hover:text-primary transition-colors">آراء العملاء</Link>
-      {isAuthenticated && isClient && (
-        <Link href="/account" className="text-sm font-medium text-foreground hover:text-primary transition-colors">حسابي</Link>
+      {isAuthenticated && isClient ? (
+        <>
+          <Link href="/account" className="text-sm font-medium text-foreground hover:text-primary transition-colors">مساحة العميل</Link>
+          <Link href="/my-orders" className="text-sm font-medium text-foreground hover:text-primary transition-colors">طلباتي</Link>
+          <Link href="/chat" className="text-sm font-medium text-foreground hover:text-primary transition-colors">الدعم الفني</Link>
+        </>
+      ) : (
+        <>
+          <Link href="/" className="text-sm font-medium text-foreground hover:text-primary transition-colors">الرئيسية</Link>
+          <Link href="/testimonials" className="text-sm font-medium text-foreground hover:text-primary transition-colors">آراء العملاء</Link>
+        </>
       )}
       {isAdminLike && (
         <Link href="/admin" className="text-sm font-medium text-primary hover:text-primary/80 transition-colors">لوحة التحكم</Link>

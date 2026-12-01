@@ -1,5 +1,6 @@
 import { useAuth } from "@/lib/auth";
 import { useListOrders, useListPaymentMethods, getListOrdersQueryKey } from "@workspace/api-client-react";
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { CalendarDays, Package as PackageIcon, CreditCard, CheckCircle2, AlertCircle, Trash2, Hash, Info, ExternalLink, PartyPopper, Lock, Tag } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarDays, CheckCircle2, Clock3, CreditCard, ExternalLink, Hash, Info, Lock, MessageCircle, Package as PackageIcon, PartyPopper, Plus, ShoppingBag, Tag, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
@@ -42,7 +43,10 @@ function getDisplayStatus(order: any): { label: string; color: string } {
     if (finalPaid) return { label: "مُسلّم بالكامل", color: "text-emerald-700 border-emerald-300 bg-emerald-50" };
     return { label: "مكتمل", color: "text-green-700 border-green-300 bg-green-50" };
   }
-  if (status === 'in_progress') {
+  if (status === "payment_required") {
+    return { label: "بانتظار الدفع", color: "text-amber-700 border-amber-300 bg-amber-50" };
+  }
+  if (status === "in_progress" || status === "started" || status === "processing") {
     return { label: "جاري التنفيذ", color: "text-blue-700 border-blue-300 bg-blue-50" };
   }
   if (status === 'pending') {
@@ -368,66 +372,121 @@ function CouponApplier({ orderId, onApplied }: { orderId: number; onApplied: () 
 
 export default function MyOrders() {
   const { user } = useAuth();
-  const { data: orders, isLoading } = useListOrders({ userId: user?.id });
+  const { data: orders, isLoading, error, refetch } = useListOrders({ userId: user?.id });
   const { data: settings } = useSettings();
   const { data: allPaymentMethods } = useListPaymentMethods();
   const safeOrders = Array.isArray(orders) ? orders : [];
   const activePMs = (Array.isArray(allPaymentMethods) ? allPaymentMethods : []).filter((pm: any) => pm?.isActive);
+  const activeOrders = safeOrders.filter((order) => ["pending", "payment_required", "in_progress", "started", "processing"].includes(order.status));
+  const completedOrders = safeOrders.filter((order) => order.status === "completed");
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-12">
-        <h1 className="text-3xl font-bold mb-8">طلباتي</h1>
-        <div className="space-y-4">
+      <div className="min-h-full bg-slate-50 px-4 py-8 sm:py-12">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-6 h-36 animate-pulse rounded-3xl bg-slate-200" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[1, 2, 3].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white" />)}
+          </div>
+          <div className="mt-6 space-y-4">
           {[1, 2, 3].map(i => (
-            <Card key={i} className="animate-pulse">
+            <Card key={i} className="animate-pulse border-slate-200">
               <CardHeader className="h-24 bg-muted/50 rounded-t-xl" />
               <CardContent className="h-32" />
             </Card>
           ))}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-5xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground mb-2">طلباتي السابقة</h1>
-        <p className="text-muted-foreground text-lg">تابع حالة طلباتك ومراحل تنفيذ مواقعك.</p>
+    <div className="min-h-full bg-slate-50 px-4 py-6 sm:px-6 sm:py-10" dir="rtl">
+      <div className="mx-auto max-w-5xl space-y-6 sm:space-y-8">
+        <header className="relative isolate overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-slate-950 via-[#10234a] to-blue-800 px-5 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-8 sm:py-9">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-20 -z-10 h-56 w-56 rounded-full bg-amber-300/20 blur-3xl" />
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-bold tracking-wide text-blue-200">مساحة العميل · متابعة المشاريع</p>
+              <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">طلباتي ومشاريعي</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100/80 sm:text-base">
+                كل تفاصيل طلبك، حالة التنفيذ، الدفعات، والتسليم في مكان واحد.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 min-[420px]:flex-row">
+              <Button asChild className="h-11 rounded-xl bg-amber-500 px-4 font-bold text-slate-950 hover:bg-amber-400">
+                <Link href="/order"><Plus className="ms-2 h-4 w-4" />طلب جديد</Link>
+              </Button>
+              <Button asChild variant="outline" className="h-11 rounded-xl border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white">
+                <Link href="/chat"><MessageCircle className="ms-2 h-4 w-4" />الدعم الفني</Link>
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <section aria-label="ملخص الطلبات" className="grid gap-3 sm:grid-cols-3">
+          {[
+            { label: "إجمالي الطلبات", value: safeOrders.length, icon: ShoppingBag, accent: "bg-blue-50 text-blue-700" },
+            { label: "قيد المتابعة", value: activeOrders.length, icon: Clock3, accent: "bg-amber-50 text-amber-700" },
+            { label: "مشاريع مكتملة", value: completedOrders.length, icon: CheckCircle2, accent: "bg-emerald-50 text-emerald-700" },
+          ].map((item) => (
+            <Card key={item.label} className="rounded-2xl border-slate-200/80 shadow-sm">
+              <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${item.accent}`}>
+                  <item.icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm text-slate-600">{item.label}</p>
+                  <p className="mt-0.5 text-2xl font-extrabold text-slate-900">{item.value}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
       </div>
 
-      {safeOrders.length === 0 ? (
-        <Card className="text-center py-16 border-dashed border-2">
+      {error ? (
+        <div role="alert" className="mx-auto mt-6 flex max-w-5xl flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
+          <span>تعذر تحميل طلباتك الآن. تحقق من اتصالك ثم أعد المحاولة.</span>
+          <Button type="button" variant="outline" className="rounded-xl border-red-200 bg-white text-red-700 hover:bg-red-100" onClick={() => refetch()}>
+            إعادة المحاولة
+          </Button>
+        </div>
+      ) : safeOrders.length === 0 ? (
+        <Card className="mx-auto mt-6 max-w-5xl rounded-3xl border-2 border-dashed border-slate-300 py-12 text-center sm:py-16">
           <CardContent className="flex flex-col items-center justify-center space-y-4">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
+            <div className="mb-2 flex h-16 w-16 items-center justify-center rounded-3xl bg-blue-50 text-blue-700">
               <PackageIcon className="w-8 h-8" />
             </div>
-            <h3 className="text-2xl font-semibold">لا يوجد طلبات حالياً</h3>
-            <p className="text-muted-foreground max-w-md mx-auto">
-              لم تقم بتقديم أي طلبات لبناء موقع حتى الآن. ابدأ الآن باختيار الباقة المناسبة لك.
+            <h2 className="text-xl font-bold text-slate-900">ما عندك طلبات حتى الآن</h2>
+            <p className="mx-auto max-w-md text-sm leading-6 text-slate-600">
+              ابدأ بإرسال فكرة موقعك، وسيتابع فريق أركان طلبك معك خطوة بخطوة.
             </p>
+            <Button asChild className="mt-2 h-11 rounded-xl px-5"><Link href="/order">ابدأ طلبك الأول<ArrowLeft className="me-2 h-4 w-4" /></Link></Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-10">
+        <div className="mx-auto mt-8 max-w-5xl space-y-8 sm:space-y-10">
           {[
-            { status: "pending",     label: "قيد الانتظار", dot: "bg-amber-400", badge: "text-amber-700 bg-amber-50 border-amber-200" },
-            { status: "in_progress", label: "جاري التنفيذ", dot: "bg-blue-400",  badge: "text-blue-700 bg-blue-50 border-blue-200" },
-            { status: "completed",   label: "مكتمل",        dot: "bg-green-400", badge: "text-green-700 bg-green-50 border-green-200" },
-            { status: "cancelled",   label: "ملغي",         dot: "bg-red-400",   badge: "text-red-700 bg-red-50 border-red-200" },
-          ].map(({ status: grpStatus, label: grpLabel, dot, badge }) => {
-            const groupOrders = (Array.isArray(safeOrders) ? safeOrders : []).filter((o) => o?.status === grpStatus);
+            { key: "waiting", statuses: ["pending", "payment_required"], label: "بانتظار المتابعة", dot: "bg-amber-500", badge: "text-amber-800 bg-amber-50 border-amber-200" },
+            { key: "in-progress", statuses: ["in_progress", "started", "processing"], label: "قيد التنفيذ", dot: "bg-blue-500", badge: "text-blue-800 bg-blue-50 border-blue-200" },
+            { key: "completed", statuses: ["completed"], label: "مكتملة", dot: "bg-emerald-500", badge: "text-emerald-800 bg-emerald-50 border-emerald-200" },
+            { key: "cancelled", statuses: ["cancelled"], label: "ملغاة", dot: "bg-red-500", badge: "text-red-800 bg-red-50 border-red-200" },
+          ].map(({ key, statuses, label: grpLabel, dot, badge }) => {
+            const groupOrders = safeOrders
+              .filter((order) => statuses.includes(order.status))
+              .sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
             if (groupOrders.length === 0) return null;
             return (
-              <div key={grpStatus}>
-                <div className="flex items-center gap-3 mb-5">
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dot}`} />
-                  <h3 className="text-sm font-bold tracking-wide text-muted-foreground">{grpLabel}</h3>
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${badge}`}>{groupOrders.length}</span>
+              <section key={key} aria-label={`${grpLabel} (${groupOrders.length})`}>
+                <div className="mb-4 flex items-center gap-3">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
+                  <h2 className="text-base font-bold text-slate-900">{grpLabel}</h2>
+                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${badge}`}>{groupOrders.length}</span>
                   <div className="flex-1 h-px bg-border/60" />
                 </div>
-                <div className="space-y-6">
+                <div className="space-y-4">
                 {(Array.isArray(groupOrders) ? groupOrders : []).map((order) => {
             const requireDeposit = settings?.requireDeposit ?? true;
             const depositPct = order.depositPercentage ?? settings?.depositPercentageValue ?? 50;
@@ -440,14 +499,15 @@ export default function MyOrders() {
 
             const priceSet = totalAmount !== null && totalAmount > 0;
             const fullyDiscounted = priceSet && effectiveAmount === 0;
-            const showReceiptUpload = order.status === "pending" && priceSet && !fullyDiscounted && !hasTransferDetails(order);
+            const awaitingPayment = order.status === "pending" || order.status === "payment_required";
+            const showReceiptUpload = awaitingPayment && priceSet && !fullyDiscounted && !hasTransferDetails(order);
             const receiptUploaded = hasTransferDetails(order);
             const canCancel = order.status === "pending" || order.status === "in_progress";
             const displayStatus = getDisplayStatus(order);
 
             return (
-              <Card key={order.id} className="overflow-hidden border border-border/60">
-                <CardHeader className="bg-gradient-to-l from-muted/40 to-muted/10 border-b px-6 py-5">
+              <Card key={order.id} className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader className="border-b bg-gradient-to-l from-blue-50/80 via-white to-slate-50 px-4 py-5 sm:px-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="min-w-0">
                       <div className="flex items-center gap-3 mb-2 flex-wrap">
@@ -477,7 +537,7 @@ export default function MyOrders() {
                   </div>
                 </CardHeader>
 
-                {order.status === "pending" && (
+                {awaitingPayment && (
                   fullyDiscounted ? (
                     <div className="px-6 py-4 border-b bg-emerald-50 text-emerald-800 text-sm flex items-start gap-3">
                       <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
@@ -793,7 +853,7 @@ export default function MyOrders() {
                           <TransferDetailsForm orderId={order.id} />
                         </div>
                       )}
-                      {receiptUploaded && order.status === "pending" && (
+                      {receiptUploaded && awaitingPayment && (
                         <div className="border-t pt-4 space-y-3">
                           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">بيانات التحويل المرسلة</h4>
                           <div className="grid gap-2 text-sm">
@@ -819,7 +879,7 @@ export default function MyOrders() {
             );
           })}
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>

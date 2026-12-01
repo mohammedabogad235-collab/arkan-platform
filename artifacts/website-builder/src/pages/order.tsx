@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useCreateOrder, useListPaymentMethods, getListOrdersQueryKey } from "@workspace/api-client-react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle, CheckCircle2, Info, ArrowLeft, FileCheck, ShieldAlert, ChevronDown, ChevronUp, ExternalLink, CreditCard, Tag } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, ArrowLeft, FileCheck, ShieldAlert, ChevronDown, ChevronUp, ExternalLink, CreditCard, MessageCircle, Tag } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -301,31 +301,38 @@ export default function Order() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-3xl">
-      <div className="mb-8">
+    <div className="min-h-full bg-slate-50 px-4 py-6 sm:px-6 sm:py-10" dir="rtl">
+      <div className="mx-auto max-w-3xl">
+      <header className="mb-6 flex flex-col gap-4 rounded-[1.75rem] bg-gradient-to-br from-slate-950 via-[#10234a] to-blue-800 px-5 py-6 text-white shadow-xl shadow-blue-950/10 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <div>
+          <p className="text-xs font-bold tracking-wide text-blue-200">مساحة العميل · طلب جديد</p>
         <div className="flex items-center gap-3 mb-4">
           <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${step === "form" ? "bg-primary text-white" : "bg-green-500 text-white"}`}>
             {step === "form" ? "1" : <CheckCircle2 className="w-4 h-4" />}
           </div>
-          <div className="flex-1 h-1 rounded-full bg-muted">
-            <div className={`h-full rounded-full bg-primary transition-all duration-500 ${step === "receipt" ? "w-full" : "w-0"}`} />
+          <div className="h-1 flex-1 rounded-full bg-white/20">
+            <div className={`h-full rounded-full bg-amber-400 transition-all duration-500 ${step === "receipt" ? "w-full" : "w-0"}`} />
           </div>
           <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${step === "receipt" ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>
             2
           </div>
         </div>
-        <h1 className="text-3xl font-bold text-foreground mb-2">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
           {step === "form" ? "طلب موقع جديد" : "تم استلام طلبك!"}
         </h1>
-        <p className="text-muted-foreground text-lg">
+        <p className="mt-2 text-sm leading-6 text-blue-100/80 sm:text-base">
           {step === "form"
             ? "أخبرنا عن موقعك وسنتواصل معك لتحديد الباقة والسعر المناسب."
             : "الخطوة الأخيرة: ادفع المقدم وأدخل بيانات التحويل لبدء التنفيذ فوراً."}
         </p>
-      </div>
+        </div>
+        <Button asChild variant="outline" className="h-11 shrink-0 rounded-xl border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white">
+          <Link href="/chat"><MessageCircle className="ms-2 h-4 w-4" />تحتاج مساعدة؟</Link>
+        </Button>
+      </header>
 
       {step === "form" && (
-        <Alert className="mb-6 bg-blue-50 border-blue-200 text-blue-800">
+        <Alert className="mb-6 rounded-2xl border-blue-200 bg-blue-50 text-blue-900">
           <Info className="h-5 w-5 text-blue-600" />
           <AlertTitle className="font-bold mb-1">كيف تسير العملية؟</AlertTitle>
           <AlertDescription className="space-y-1 text-sm">
@@ -338,8 +345,8 @@ export default function Order() {
         </Alert>
       )}
 
-      <Card className="shadow-lg border-t-4 border-t-primary">
-        <CardContent className="pt-8">
+      <Card className="overflow-hidden rounded-3xl border-slate-200 border-t-4 border-t-primary shadow-xl shadow-slate-200/50">
+        <CardContent className="p-5 pt-7 sm:p-8">
 
               {step === "receipt" && createdOrderId && (
             <div className="text-center py-10 space-y-5">
@@ -665,6 +672,7 @@ export default function Order() {
 
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

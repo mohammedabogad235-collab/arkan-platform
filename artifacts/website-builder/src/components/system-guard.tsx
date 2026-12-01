@@ -19,7 +19,7 @@ function CountdownBoxes({ countdown }: { countdown: CountdownParts | null }) {
   if (!countdown) return null;
 
   return (
-    <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 w-full max-w-xl">
+    <div className="mt-7 grid w-full grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
       {[
         { label: "أيام", value: countdown.days },
         { label: "ساعات", value: countdown.hours },
@@ -28,12 +28,12 @@ function CountdownBoxes({ countdown }: { countdown: CountdownParts | null }) {
       ].map((item) => (
         <div
           key={item.label}
-          className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-2xl p-4 text-center shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
+          className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-4 text-center"
         >
-          <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <div className="text-3xl font-extrabold tracking-tight text-blue-700 sm:text-4xl">
             {pad2(item.value)}
           </div>
-          <div className="mt-1 text-xs sm:text-sm text-white/70 font-semibold">{item.label}</div>
+          <div className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm">{item.label}</div>
         </div>
       ))}
     </div>
@@ -158,121 +158,118 @@ export function SystemGuard({ children }: PropsWithChildren) {
 
   return (
     <div
-      className="fixed inset-0 isolate z-[9999] flex min-h-dvh items-start justify-center overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 sm:py-8"
+      className="fixed inset-0 isolate z-[9999] flex min-h-dvh items-start justify-center overflow-x-hidden overflow-y-auto overscroll-contain bg-slate-50 px-4 py-6 sm:px-6"
       dir="rtl"
     >
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,_#1e3a8a_0%,_#0b1224_45%,_#070b16_100%)]" />
-      <motion.div
+      <div
         aria-hidden="true"
-        animate={prefersReducedMotion ? undefined : { x: [0, 24, 0], y: [0, -18, 0], scale: [1, 1.08, 1] }}
-        transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none fixed -top-40 -left-40 h-[520px] w-[520px] rounded-full bg-blue-500/20 blur-3xl"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(36,99,235,0.09),transparent_52%),linear-gradient(180deg,_#f8fbff,_#f1f5f9)]"
       />
-      <motion.div
+      <div
         aria-hidden="true"
-        animate={prefersReducedMotion ? undefined : { x: [0, -18, 0], y: [0, 20, 0], scale: [1, 1.12, 1] }}
-        transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none fixed -bottom-40 -right-40 h-[520px] w-[520px] rounded-full bg-amber-400/15 blur-3xl"
+        className="pointer-events-none fixed inset-0 opacity-40 [background-image:radial-gradient(rgba(100,116,139,0.2)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_65%)]"
       />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
 
       <motion.div
         initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}
-        className="relative my-auto w-full min-w-0 max-w-2xl"
+        className="relative my-auto w-full min-w-0 max-w-xl"
       >
-        <Card className="overflow-hidden border-white/15 bg-slate-950/55 text-white shadow-[0_24px_100px_rgba(2,6,23,0.55)] backdrop-blur-2xl">
-          <div className="h-1.5 bg-gradient-to-l from-amber-300 via-blue-400 to-blue-600" />
-          <CardContent className="p-4 text-white min-[420px]:p-6 sm:p-8 lg:p-10">
-            <div className="flex items-start gap-4">
-              <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-blue-300/30 bg-gradient-to-br from-blue-500/30 to-amber-400/15 shadow-[0_0_32px_rgba(59,130,246,0.2)]">
-                <motion.div
+        <Card className="overflow-hidden rounded-[1.75rem] border-slate-200/90 bg-white text-slate-900 shadow-[0_24px_80px_rgba(15,23,42,0.12)]">
+          <div className="h-1.5 bg-gradient-to-l from-amber-400 via-blue-500 to-blue-700" />
+          <CardContent className="p-5 sm:p-8">
+            <div className="flex flex-col items-center text-center">
+              <div className="relative flex h-16 w-16 items-center justify-center rounded-[1.35rem] border border-blue-100 bg-blue-50 shadow-sm">
+                <div
                   aria-hidden="true"
-                  animate={prefersReducedMotion ? undefined : { rotate: 360 }}
-                  transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
-                  className="absolute -inset-2 rounded-[1.35rem] border border-dashed border-amber-300/35"
+                  className="absolute inset-0 rounded-[1.35rem] bg-gradient-to-br from-blue-100/70 to-amber-100/60"
                 />
-                <ShieldAlert className="h-6 w-6 text-amber-200" />
+                <ShieldAlert className="relative h-7 w-7 text-blue-700" />
               </div>
-              <div className="min-w-0">
-                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-blue-300/20 bg-blue-400/10 px-3 py-1 text-xs font-bold tracking-wide text-blue-100">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                  أركان — نعمل على تحسين تجربتك
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
-                <p className="mt-2 break-words leading-relaxed text-white/75">{message}</p>
+              <div className="mt-5 inline-flex max-w-full items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800 sm:text-sm">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                <Sparkles className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>{forceUpdateBlocked ? "تحديث جديد من أركان" : "نعمل على تحسين تجربتك"}</span>
+              </div>
+              <div className="mt-4 max-w-md">
+                <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                  {title}
+                </h1>
+                <p className="mt-3 break-words text-sm leading-7 text-slate-600 sm:text-base">
+                  {message}
+                </p>
               </div>
             </div>
 
             <CountdownBoxes countdown={countdown} />
 
-            {/* Web Cross-Routing */}
             {webBlocked && status.webShowAppAlternative && (
-              <div className="mt-8">
-                <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-2xl p-5">
-                  <div className="flex items-center gap-2 text-white font-bold mb-2">
-                    <Smartphone className="w-4 h-4" />
-                    بديل سريع
-                  </div>
-                  <p className="text-white/85 leading-relaxed">
-                    لو محمل التطبيق، تقدر تفتحه وتكمل طلبك من هناك دلوقتي! 📱
-                  </p>
-                  <p className="text-white/85 leading-relaxed mt-1">
-                    ولو لسه محملتوش.. اضغط هنا لتحميل نسختك 👇
-                  </p>
-                  <div className="mt-4">
-                    <Button asChild className="h-12 rounded-2xl px-6 shadow-[0_0_30px_rgba(59,130,246,0.24)]">
-                      <a href={status.appUpdateLink} target="_blank" rel="noopener noreferrer">
-                        <DownloadCloud className="w-5 h-5 ms-2" />
-                        تحميل تطبيق الأندرويد
-                      </a>
-                    </Button>
-                  </div>
+              <div className="mt-6 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 sm:p-5">
+                <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <Smartphone className="h-4 w-4 text-blue-700" />
+                  <span>تابع طلبك من التطبيق</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  يمكنك استخدام تطبيق أركان أثناء صيانة الموقع، أو تحميله إذا لم يكن مثبتًا لديك.
+                </p>
+                <div className="mt-4">
+                  <Button asChild className="h-11 w-full rounded-xl px-5 sm:w-auto">
+                    <a href={status.appUpdateLink} target="_blank" rel="noopener noreferrer">
+                      <DownloadCloud className="ms-2 h-5 w-5" />
+                      تحميل تطبيق الأندرويد
+                    </a>
+                  </Button>
                 </div>
               </div>
             )}
 
-            {/* App Cross-Routing */}
             {!isWeb && (appBlocked || forceUpdateBlocked) && status.appShowWebAlternative && (
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Button asChild variant="outline" className="h-12 w-full rounded-2xl border-white/15 bg-white/10 text-white hover:bg-white/15 sm:w-auto">
+              <div className="mt-6">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-11 w-full rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm:w-auto"
+                >
                   <a href={DEFAULT_PUBLIC_WEBSITE_URL} target="_blank" rel="noopener noreferrer">
-                    <Globe className="w-5 h-5 ms-2" />
+                    <Globe className="ms-2 h-5 w-5 text-blue-700" />
                     افتح موقع أركان
                   </a>
                 </Button>
               </div>
             )}
 
-            {/* App Force Update Button */}
             {!isWeb && forceUpdateBlocked && canShowDownload && (
-              <div className="mt-8">
-                <Button asChild className="h-14 w-full rounded-2xl">
+              <div className="mt-4">
+                <Button asChild className="h-12 w-full rounded-xl">
                   <a href={status.appUpdateLink} target="_blank" rel="noopener noreferrer">
-                    <DownloadCloud className="w-6 h-6 ms-2" />
+                    <DownloadCloud className="ms-2 h-5 w-5" />
                     تحميل التحديث
                   </a>
                 </Button>
               </div>
             )}
 
-            {/* App Force Update: hide download while timer runs */}
             {!isWeb && forceUpdateBlocked && !canShowDownload && (
-              <div className="mt-6 text-center text-white/70 text-sm">
+              <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-center text-sm font-medium text-slate-600">
                 جاري تجهيز التحديث... يرجى الانتظار.
               </div>
             )}
             {(webBlocked || appBlocked) && (
               <Button
+                type="button"
                 variant="outline"
                 onClick={() => window.location.reload()}
-                className="mt-6 h-11 rounded-xl border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                className="mt-6 h-11 w-full rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm:w-auto"
               >
-                <RefreshCw className="ms-2 h-4 w-4" />
-                تحقق من عودة الموقع
+                <RefreshCw className="ms-2 h-4 w-4 text-blue-700" />
+                أعد التحقق
               </Button>
             )}
+
+            <p className="mt-6 text-center text-xs leading-5 text-slate-500">
+              نعتذر عن الإزعاج، ونقدّر انتظارك حتى تعود الخدمة.
+            </p>
           </CardContent>
         </Card>
       </motion.div>

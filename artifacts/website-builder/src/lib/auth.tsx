@@ -53,7 +53,7 @@ export function ProtectedRoute({ children, adminOnly = false, clientOnly = false
       if (!isAuthenticated) {
         setLocation(adminOnly ? "/admin/login" : "/login");
       } else if (isForbiddenRole) {
-        setLocation(isAdminOrSub ? "/admin" : "/");
+        setLocation(isAdminOrSub ? "/admin" : isClient ? "/account" : "/");
       }
     }
   }, [isLoading, isAuthenticated, user, setLocation, adminOnly, isAdminOrSub, isClient, isForbiddenRole]);

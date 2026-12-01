@@ -5,6 +5,7 @@
   "scripts": {
     "preinstall": "node -e \"if(process.env.npm_config_user_agent&&!process.env.npm_config_user_agent.startsWith('pnpm')){console.error('Use pnpm instead');process.exit(1)}\"",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "sync:android": "pnpm --filter @workspace/website-builder run build && pnpm exec cap sync android",
     "db:push": "pnpm --filter @workspace/db run push",
     "start": "node artifacts/api-server/dist/index.mjs",
     "start:standalone": "node artifacts/api-server/dist/index.mjs",

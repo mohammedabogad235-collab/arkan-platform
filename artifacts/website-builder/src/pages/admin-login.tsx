@@ -27,7 +27,7 @@ export default function AdminLogin() {
       if (user?.role === "admin" || user?.role === "subadmin") {
         setLocation("/admin");
       } else {
-        setLocation("/");
+        setLocation("/account");
       }
     }
   }, [isLoading, isAuthenticated, user, setLocation]);

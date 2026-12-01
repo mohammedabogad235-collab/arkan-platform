@@ -125,8 +125,8 @@ function hasNavPermission(navId: string, permissions: string[] = []): boolean {
 
 function StatCard({ icon: Icon, label, value, sub, color }: { icon: any; label: string; value: string | number; sub?: string; color: string }) {
   return (
-    <div className={`rounded-2xl p-5 border flex items-center gap-4 bg-white shadow-sm hover:shadow-md transition-shadow`}>
-      <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
+    <div className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg">
+      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform group-hover:scale-105 ${color}`}>
         <Icon className="w-6 h-6" />
       </div>
       <div className="min-w-0">
@@ -202,9 +202,12 @@ function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange,
   const displayStatus = getAdminOrderStatus(order);
 
   return (
-    <div className="bg-white rounded-2xl border shadow-sm hover:shadow-md transition-all overflow-hidden">
-      <div
-        className="flex items-center justify-between px-5 py-4 border-b bg-muted/20 cursor-pointer select-none"
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={`admin-order-${order.id}-details`}
+        className="flex w-full items-center justify-between border-b bg-gradient-to-l from-blue-50/70 via-white to-slate-50 px-4 py-4 text-right transition-colors hover:from-blue-50 sm:px-5"
         onClick={() => onToggle(order.id)}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -227,7 +230,7 @@ function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange,
             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </div>
         </div>
-      </div>
+      </button>
 
       <div className="px-5 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <div className="flex items-center gap-2">
@@ -251,7 +254,7 @@ function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange,
       </div>
 
       {expanded && (
-        <div className="border-t bg-muted/10 px-5 py-4 space-y-5">
+        <div id={`admin-order-${order.id}-details`} className="space-y-5 border-t bg-slate-50/70 px-4 py-4 sm:px-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-3">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">تفاصيل الطلب</h4>
@@ -1186,15 +1189,15 @@ export default function Admin() {
     : (Array.isArray(ALL_NAV) ? ALL_NAV : []).filter((navItem) => !navItem.adminOnly && hasNavPermission(navItem.id, userPermissions));
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col" dir="rtl">
-      <header className="bg-white border-b px-4 md:px-6 py-3 flex items-center justify-between sticky top-0 z-20 shadow-sm">
+    <div className="min-h-screen bg-slate-100 flex flex-col" dir="rtl">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur md:px-6">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <ShieldCheck className="w-4 h-4 text-white" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-amber-300 shadow-sm">
+            <BarChart3 className="h-4 w-4" />
           </div>
-          <div>
-            <span className="font-bold text-base">أركان</span>
-            <span className="text-xs text-muted-foreground ms-2 hidden sm:inline">لوحة التحكم</span>
+          <div className="leading-tight">
+            <span className="font-extrabold text-base text-slate-900">مركز الإدارة</span>
+            <span className="mt-1 block text-[10px] font-medium text-slate-500">الطلبات · العملاء · العمليات</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -1265,14 +1268,14 @@ export default function Admin() {
       </header>
 
       <div className="flex flex-1">
-        <aside className="hidden md:flex w-52 bg-white border-l sticky top-14 self-start h-[calc(100vh-3.5rem)] flex-col shadow-sm shrink-0 overflow-y-auto py-4">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 self-start flex-col overflow-y-auto border-l border-white/10 bg-[#111c33] py-5 shadow-xl shadow-slate-950/10 md:flex">
           <nav className="flex flex-col gap-4 px-3">
             {NAV_GROUPS.map((group) => {
               const items = NAV.filter((item) => group.ids.includes(item.id));
               if (items.length === 0) return null;
               return (
                 <section key={group.label} aria-label={group.label}>
-                  <h2 className="mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">{group.label}</h2>
+                  <h2 className="mb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">{group.label}</h2>
                   <div className="flex flex-col gap-1">
                     {items.map((item) => {
                       const Icon = item.icon;
@@ -1281,7 +1284,7 @@ export default function Admin() {
                         <button
                           key={item.id}
                           onClick={() => setActiveTab(item.id)}
-                          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all w-full text-right ${isActive ? "bg-primary text-white shadow-sm shadow-primary/20" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-sm font-semibold transition-all ${isActive ? "bg-gradient-to-l from-blue-500 to-blue-700 text-white shadow-lg shadow-blue-950/30 ring-1 ring-white/15" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}
                         >
                           <Icon className="w-4 h-4 shrink-0" />
                           {item.label}
@@ -1296,7 +1299,7 @@ export default function Admin() {
             <Button
               asChild
               variant="outline"
-              className="mt-3 h-auto w-full justify-start gap-3 rounded-xl border-primary/20 bg-primary/5 px-3 py-2.5 text-right text-sm font-medium text-primary hover:bg-primary/10"
+              className="mt-3 h-auto w-full justify-start gap-3 rounded-xl border-amber-300/30 bg-amber-400/10 px-3 py-2.5 text-right text-sm font-semibold text-amber-200 hover:bg-amber-400/15 hover:text-amber-100"
             >
               <Link href="/admin/system-status">
                 <Shield className="w-4 h-4 shrink-0" />
@@ -1306,13 +1309,25 @@ export default function Admin() {
           </nav>
         </aside>
 
-        <main className="flex-1 p-3 md:p-6 min-w-0 pb-20 md:pb-6">
+        <main className="min-w-0 flex-1 p-3 pb-20 md:p-7 md:pb-7">
 
           {activeTab === "overview" && (
             <div className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-bold">مرحباً بك في لوحة التحكم</h1>
-                <p className="text-muted-foreground text-sm mt-1">نظرة عامة على أداء المنصة</p>
+              <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-slate-950 via-[#10234a] to-blue-800 px-5 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-8 sm:py-9">
+                <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-20 -z-10 h-56 w-56 rounded-full bg-amber-300/20 blur-3xl" />
+                <div className="flex flex-wrap items-end justify-between gap-5">
+                  <div>
+                    <p className="text-xs font-bold tracking-[0.16em] text-blue-200">ARKAN · CONTROL CENTER</p>
+                    <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">إدارة أركان من مكان واحد</h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100/80">
+                      تابع الطلبات والعملاء والرسائل والمدفوعات، واتخذ الإجراء التالي بسرعة.
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white/90">
+                    <ShieldCheck className="h-4 w-4 text-amber-300" />
+                    لوحة إدارة آمنة
+                  </div>
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <StatCard icon={ShoppingCart} label="إجمالي الطلبات" value={stats?.totalOrders || 0} sub={`${stats?.pendingOrders || 0} قيد الانتظار`} color="bg-blue-100 text-blue-600" />
@@ -1430,38 +1445,56 @@ export default function Admin() {
           )}
 
           {activeTab === "messages" && (
-            <div className="space-y-4 h-[calc(100vh-10rem)] flex flex-col">
-              <div>
-                <h1 className="text-2xl font-bold">الرسائل والدعم الفني</h1>
-                <p className="text-muted-foreground text-sm mt-1">تواصل مع العملاء وقم بالرد على استفساراتهم</p>
+            <div className="flex h-[min(72dvh,44rem)] min-h-[32rem] flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold tracking-wide text-blue-700">خدمة العملاء · مركز التواصل</p>
+                  <h1 className="mt-1 text-2xl font-extrabold text-slate-900">الرسائل والدعم الفني</h1>
+                  <p className="mt-1 text-sm text-slate-600">تابع محادثات العملاء ورد عليهم من لوحة واحدة.</p>
+                </div>
+                <Badge variant="outline" className="rounded-full border-blue-200 bg-blue-50 px-3 py-1 text-blue-800">
+                  {safeChatUsers.length} محادثة
+                </Badge>
               </div>
-              <div className="flex-1 bg-white rounded-2xl border overflow-hidden flex flex-col md:flex-row">
-                <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-l bg-gray-50 flex flex-col h-1/3 md:h-full">
-                  <div className="p-4 border-b font-bold text-sm bg-white shrink-0">قائمة العملاء</div>
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-lg shadow-slate-200/50 md:flex-row">
+                <div className="flex h-[34%] min-h-36 w-full shrink-0 flex-col border-b bg-slate-50 md:h-full md:min-h-0 md:w-[19rem] md:border-b-0 md:border-l">
+                  <div className="shrink-0 border-b bg-white px-4 py-3">
+                    <p className="text-sm font-bold text-slate-900">قائمة المحادثات</p>
+                    <p className="mt-0.5 text-xs text-slate-500">اختر عميلاً لعرض الرسائل</p>
+                  </div>
                   <div className="overflow-y-auto flex-1">
                     {(Array.isArray(safeChatUsers) ? safeChatUsers : []).map((u) => (
-                      <div key={u.id} onClick={() => handleSelectChatUser(u)} className={`p-4 border-b cursor-pointer transition-colors flex items-center justify-between ${selectedChatUser?.id === u.id ? "bg-primary/10 border-l-4 border-l-primary" : "hover:bg-muted"}`}>
+                      <button
+                        key={u.id}
+                        type="button"
+                        aria-pressed={selectedChatUser?.id === u.id}
+                        onClick={() => handleSelectChatUser(u)}
+                        className={`flex w-full items-center justify-between border-b px-4 py-3 text-right transition-colors ${selectedChatUser?.id === u.id ? "border-r-4 border-r-blue-600 bg-blue-50" : "border-slate-100 hover:bg-white"}`}
+                      >
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">{u.fullName[0]}</div>
-                          <div>
-                            <p className="font-semibold text-sm">{u.fullName}</p>
-                            <p className="text-xs text-muted-foreground">{u.email}</p>
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-blue-800">{u.fullName?.[0] || "م"}</div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-slate-900">{u.fullName}</p>
+                            <p className="truncate text-xs text-slate-500">{u.email}</p>
                           </div>
                         </div>
                         {u.unreadCount > 0 && <Badge variant="destructive" className="h-5 min-w-[1.25rem] rounded-full px-1">{u.unreadCount}</Badge>}
-                      </div>
+                      </button>
                     ))}
-                    {safeChatUsers.length === 0 && <p className="text-center text-muted-foreground py-8 text-sm">لا توجد محادثات</p>}
+                    {safeChatUsers.length === 0 && <p className="px-4 py-8 text-center text-sm text-slate-500">لا توجد محادثات حتى الآن.</p>}
                   </div>
                 </div>
-                <div className="flex-1 flex flex-col bg-slate-50 h-2/3 md:h-full relative">
+                <div className="relative flex h-[66%] min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,_#f8fbff,_#f1f5f9)] md:h-full">
                   {selectedChatUser ? (
                     <>
-                      <div className="p-4 border-b bg-white flex items-center gap-3 shrink-0 shadow-sm z-10">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">{selectedChatUser.fullName[0]}</div>
-                        <span className="font-bold">{selectedChatUser.fullName}</span>
+                      <div className="z-10 flex shrink-0 items-center gap-3 border-b bg-white px-4 py-3 shadow-sm sm:px-5">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-blue-800">{selectedChatUser.fullName?.[0] || "م"}</div>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-slate-900">{selectedChatUser.fullName}</p>
+                          <p className="text-xs text-slate-500">محادثة العميل مع فريق أركان</p>
+                        </div>
                       </div>
-                      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                      <div className="flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">
                         {(Array.isArray(safeMessages) ? safeMessages : []).map((m: any) => {
                           const isSenderAdmin = m.senderRole === "admin" || m.senderRole === "subadmin";
                           const isMyMessage = m.senderId === currentUser?.id;
@@ -1481,24 +1514,24 @@ export default function Admin() {
                             <div key={m.id} className={`flex flex-col ${showOnRight ? "items-end" : "items-start"}`}>
                               
                               {m.isDeleted ? (
-                                <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm flex items-center gap-2 italic shadow-sm ${showOnRight ? "bg-muted/50 text-muted-foreground rounded-bl-none" : "bg-gray-100 text-gray-500 border rounded-br-none"}`}>
+                                <div className={`flex max-w-[85%] items-center gap-2 rounded-2xl px-4 py-3 text-sm italic shadow-sm ${showOnRight ? "rounded-bl-md bg-slate-200 text-slate-600" : "rounded-br-md border border-slate-200 bg-white text-slate-500"}`}>
                                   <Ban className="w-4 h-4 opacity-50" />
                                   تم حذف هذه الرسالة
                                 </div>
                               ) : (
-                                <div className={`flex items-center gap-2 ${showOnRight ? "flex-row-reverse" : "flex-row"}`}>
+                                <div className={`flex max-w-full items-end gap-2 ${showOnRight ? "flex-row-reverse" : "flex-row"}`}>
                                   {showModifyButtons && (
-                                    <div className="flex items-center gap-1 bg-white p-1 rounded-full shadow-sm border shrink-0">
-                                      <button onClick={() => { setEditingMsgId(m.id); setEditContent(m.content); }} className="p-1.5 text-muted-foreground hover:text-blue-600 transition-colors" title="تعديل">
+                                    <div className="flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+                                      <button type="button" onClick={() => { setEditingMsgId(m.id); setEditContent(m.content); }} className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-blue-50 hover:text-blue-700" title="تعديل" aria-label="تعديل الرسالة">
                                         <Edit2 className="w-3.5 h-3.5" />
                                       </button>
-                                      <button onClick={() => handleDeleteMessage(m.id)} className="p-1.5 text-muted-foreground hover:text-red-600 transition-colors" title="حذف">
+                                      <button type="button" onClick={() => handleDeleteMessage(m.id)} className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600" title="حذف" aria-label="حذف الرسالة">
                                         <Trash2 className="w-3.5 h-3.5" />
                                       </button>
                                     </div>
                                   )}
 
-                                  <div className={`max-w-[100%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${showOnRight ? "bg-primary text-primary-foreground rounded-tl-none" : "bg-white border text-foreground rounded-tr-none"}`}>
+                                  <div className={`max-w-[min(85%,38rem)] break-words rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm [overflow-wrap:anywhere] ${showOnRight ? "rounded-tl-md bg-gradient-to-br from-blue-600 to-blue-700 text-white" : "rounded-tr-md border border-slate-200 bg-white text-slate-800"}`}>
                                     {editingMsgId === m.id ? (
                                       <div className="flex flex-col gap-2 min-w-[250px]">
                                         <Input value={editContent} onChange={e => setEditContent(e.target.value)} className="h-8 text-black bg-white" />
@@ -1525,19 +1558,28 @@ export default function Admin() {
                             </div>
                           );
                         })}
-                        {safeMessages.length === 0 && <div className="h-full flex items-center justify-center text-muted-foreground text-sm">لا توجد رسائل سابقة. ابدأ المحادثة الآن.</div>}
+                        {safeMessages.length === 0 && (
+                          <div className="flex h-full items-center justify-center p-6 text-center">
+                            <div>
+                              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-blue-600 shadow-sm"><MessageCircle className="h-6 w-6" /></div>
+                              <p className="mt-3 font-semibold text-slate-700">لا توجد رسائل سابقة</p>
+                              <p className="mt-1 text-sm text-slate-500">ابدأ المحادثة بالرد على العميل.</p>
+                            </div>
+                          </div>
+                        )}
                         <div ref={messagesEndRef} />
                       </div>
                       {canReplyMessages ? (
-                        <form onSubmit={handleSendMessage} className="p-4 bg-white border-t flex gap-2 shrink-0">
+                        <form onSubmit={handleSendMessage} className="flex shrink-0 gap-2 border-t bg-white p-3 sm:p-4">
                           <Input
                             value={msgInput}
                             onChange={e => setMsgInput(e.target.value)}
-                            placeholder="اكتب رسالتك هنا..."
-                            className="bg-muted/50 border-none focus-visible:ring-1"
+                            placeholder="اكتب ردك للعميل..."
+                            aria-label="ردك للعميل"
+                            className="h-11 min-w-0 rounded-xl bg-slate-50"
                           />
-                          <Button type="submit" disabled={sendingMsg || !msgInput.trim()} className="shrink-0 rounded-xl px-5">
-                            <Send className="w-4 h-4 rtl:-scale-x-100" />
+                          <Button type="submit" aria-label="إرسال الرد" disabled={sendingMsg || !msgInput.trim()} className="h-11 shrink-0 rounded-xl px-4 sm:px-5">
+                            <Send className="h-4 w-4 rtl:-scale-x-100" />
                           </Button>
                         </form>
                       ) : (
@@ -1545,10 +1587,11 @@ export default function Admin() {
                       )}
                     </>
                   ) : (
-                    <div className="h-full flex items-center justify-center text-muted-foreground">
+                    <div className="flex h-full items-center justify-center text-slate-500">
                       <div className="text-center">
-                        <MessageCircle className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                        <p>اختر محادثة من القائمة للبدء</p>
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-blue-600 shadow-sm"><MessageCircle className="h-7 w-7" /></div>
+                        <p className="mt-4 font-bold text-slate-700">اختر محادثة من القائمة</p>
+                        <p className="mt-1 text-sm">ستظهر الرسائل هنا لمتابعتها والرد عليها.</p>
                       </div>
                     </div>
                   )}
@@ -1558,17 +1601,21 @@ export default function Admin() {
           )}
 
           {activeTab === "orders" && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-3 rounded-3xl bg-gradient-to-l from-slate-950 via-[#10234a] to-blue-800 px-5 py-6 text-white shadow-lg shadow-blue-950/10 sm:px-7">
                 <div>
-                  <h1 className="text-2xl font-bold">الطلبات</h1>
-                  <p className="text-muted-foreground text-sm mt-1">{allOrders.length} طلب إجمالاً</p>
+                  <p className="text-xs font-bold tracking-wide text-blue-200">مركز العمليات · إدارة المشاريع</p>
+                  <h1 className="mt-1 text-2xl font-extrabold">طلبات العملاء</h1>
+                  <p className="mt-1 text-sm text-blue-100/80">راجع تفاصيل كل طلب، حدّث حالته، وتابع الدفعات من نفس البطاقة.</p>
+                </div>
+                <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold">
+                  {allOrders.length} طلب إجمالاً
                 </div>
               </div>
               {allOrders.length === 0 ? (
-                <div className="bg-white rounded-2xl border p-16 text-center">
-                  <ShoppingCart className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                  <p className="text-muted-foreground">لا توجد طلبات حتى الآن</p>
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
+                  <ShoppingCart className="mx-auto mb-3 h-12 w-12 text-slate-300" />
+                  <p className="font-semibold text-slate-700">لا توجد طلبات حتى الآن</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -2475,14 +2522,14 @@ export default function Admin() {
         </DialogContent>
       </Dialog>
 
-      <nav className="md:hidden fixed bottom-0 right-0 left-0 z-30 border-t bg-white/95 p-3 shadow-lg backdrop-blur" dir="rtl" aria-label="أقسام لوحة التحكم">
+      <nav className="fixed bottom-0 right-0 left-0 z-30 border-t border-white/10 bg-[#111c33]/95 p-3 shadow-[0_-12px_36px_rgba(15,23,42,0.2)] backdrop-blur md:hidden" dir="rtl" aria-label="أقسام لوحة التحكم">
         <div className="mx-auto flex max-w-xl items-center gap-2">
           <label className="min-w-0 flex-1">
             <span className="sr-only">اختر قسم لوحة التحكم</span>
             <select
               value={activeTab}
               onChange={(event) => setActiveTab(event.target.value)}
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-11 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-400/30"
             >
               {NAV_GROUPS.map((group) => {
                 const items = NAV.filter((item) => group.ids.includes(item.id));
@@ -2498,7 +2545,7 @@ export default function Admin() {
               })}
             </select>
           </label>
-          <Button asChild variant="outline" size="sm" className="h-11 shrink-0 rounded-xl px-3">
+          <Button asChild variant="outline" size="sm" className="h-11 shrink-0 rounded-xl border-amber-300/30 bg-amber-400/10 px-3 text-amber-100 hover:bg-amber-400/20 hover:text-white">
             <Link href="/admin/system-status"><Shield className="ms-1 h-4 w-4" />الصيانة</Link>
           </Button>
         </div>

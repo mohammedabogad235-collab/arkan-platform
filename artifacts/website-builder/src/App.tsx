@@ -193,6 +193,34 @@ function PushNotificationsBridge() {
   return null;
 }
 
+function HomeOrAccount() {
+  const { user, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  const destination =
+    user?.role === "admin" || user?.role === "subadmin"
+      ? "/admin"
+      : user?.role === "client" || user?.role === "user"
+        ? "/account"
+        : null;
+
+  useEffect(() => {
+    if (!isLoading && destination) setLocation(destination);
+  }, [destination, isLoading, setLocation]);
+
+  if (isLoading || destination) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center" role="status">
+        <span className="rounded-full border border-blue-100 bg-white px-5 py-3 text-sm font-semibold text-slate-600 shadow-sm">
+          جاري فتح مساحة حسابك...
+        </span>
+      </div>
+    );
+  }
+
+  return <Home />;
+}
+
 function Router() {
   const [location] = useLocation();
   const prefersReducedMotion = useReducedMotion();
@@ -229,7 +257,7 @@ function Router() {
 
   const routes = (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/" component={HomeOrAccount} />
       <Route path="/login" component={Login} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/register" component={Register} />
