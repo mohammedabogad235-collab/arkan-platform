@@ -10,11 +10,11 @@ export default function NotFound() {
         <p className="text-lg text-muted-foreground mb-8">
           عذراً، الصفحة التي تبحث عنها غير موجودة أو تم نقلها. يرجى التحقق من الرابط والمحاولة مرة أخرى.
         </p>
-        <Link href="/">
-          <Button size="lg" className="h-14 px-8 text-lg rounded-xl shadow-lg">
+        <Button asChild size="lg" className="h-14 rounded-xl px-8 text-base shadow-lg">
+          <Link href="/">
             العودة للرئيسية
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
     </div>
   );

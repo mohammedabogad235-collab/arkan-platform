@@ -53,6 +53,7 @@ const ForgotPassword = lazyPage(() => import("@/pages/forgot-password"));
 const Chat = lazyPage(() => import("@/pages/chat"));
 const AdminSystemStatus = lazyPage(() => import("@/pages/admin-system-status"));
 const CertificateVerify = lazyPage(() => import("@/pages/certificate-verify"));
+const NotFound = lazyPage(() => import("@/pages/not-found"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -65,29 +66,94 @@ const queryClient = new QueryClient({
 
 const ADMIN_STANDALONE_PATHS = ["/admin/login"];
 const SEO_SITE_ORIGIN = "https://arkan-platform.onrender.com";
-const PUBLIC_PAGE_SEO: Record<string, { title: string; description: string }> = {
+const PAGE_SEO: Record<string, { title: string; description: string; indexable: boolean }> = {
   "/": {
     title: "أركان ويب | تصميم وتطوير مواقع إلكترونية احترافية",
     description:
       "أركان ويب لتصميم وتطوير مواقع إلكترونية احترافية ومتوافقة مع الجوال، من المواقع التعريفية إلى المتاجر الإلكترونية. ابدأ مشروعك معنا.",
+    indexable: true,
+  },
+  "/login": {
+    title: "تسجيل الدخول | أركان ويب",
+    description: "سجّل الدخول إلى حسابك في منصة أركان ويب.",
+    indexable: false,
+  },
+  "/forgot-password": {
+    title: "استعادة كلمة المرور | أركان ويب",
+    description: "استعد الوصول إلى حسابك في منصة أركان ويب.",
+    indexable: false,
+  },
+  "/register": {
+    title: "إنشاء حساب جديد | أركان ويب",
+    description: "أنشئ حسابك وابدأ طلب خدمات تصميم المواقع من أركان ويب.",
+    indexable: false,
+  },
+  "/verify-email": {
+    title: "تأكيد البريد الإلكتروني | أركان ويب",
+    description: "أكمل تأكيد بريدك الإلكتروني لحساب أركان ويب.",
+    indexable: false,
   },
   "/testimonials": {
     title: "آراء العملاء وتجاربهم | أركان ويب",
     description:
       "تعرّف على تجارب عملاء أركان ويب وآرائهم في خدمات تصميم وتطوير المواقع الإلكترونية.",
+    indexable: true,
   },
   "/privacy": {
     title: "سياسة الخصوصية | أركان ويب",
     description: "اطّلع على سياسة الخصوصية وكيفية تعامل أركان ويب مع بياناتك.",
+    indexable: true,
   },
   "/terms": {
     title: "الشروط والأحكام | أركان ويب",
     description: "الشروط والأحكام المنظمة لاستخدام منصة وخدمات أركان ويب.",
+    indexable: true,
   },
   "/certificate/verify": {
     title: "التحقق من الشهادات | أركان ويب",
     description: "تحقق من صحة الشهادات الصادرة عن أركان ويب باستخدام رقم الشهادة أو رمز QR.",
+    indexable: true,
   },
+  "/admin/login": {
+    title: "دخول الإدارة | أركان ويب",
+    description: "تسجيل دخول مسؤولي منصة أركان ويب.",
+    indexable: false,
+  },
+  "/admin/system-status": {
+    title: "حالة النظام | أركان ويب",
+    description: "حالة خدمات ونظام منصة أركان ويب.",
+    indexable: false,
+  },
+  "/order": {
+    title: "طلب تصميم موقع | أركان ويب",
+    description: "ابدأ طلب تصميم وتطوير موقعك الإلكتروني مع أركان ويب.",
+    indexable: false,
+  },
+  "/account": {
+    title: "حسابي | أركان ويب",
+    description: "إدارة حسابك وملخص طلباتك في أركان ويب.",
+    indexable: false,
+  },
+  "/my-orders": {
+    title: "طلباتي | أركان ويب",
+    description: "تابع طلبات تصميم المواقع الخاصة بك في أركان ويب.",
+    indexable: false,
+  },
+  "/chat": {
+    title: "المحادثة مع الدعم | أركان ويب",
+    description: "تواصل مع فريق دعم أركان ويب.",
+    indexable: false,
+  },
+  "/admin": {
+    title: "لوحة التحكم | أركان ويب",
+    description: "لوحة إدارة منصة أركان ويب.",
+    indexable: false,
+  },
+};
+const NOT_FOUND_SEO = {
+  title: "الصفحة غير موجودة | أركان ويب",
+  description: "عذراً، الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+  indexable: false,
 };
 
 function setMetaContent(selector: string, attribute: "name" | "property", key: string, content: string) {
@@ -131,14 +197,13 @@ function Router() {
   const [location] = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const path = location.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
-  const seo = PUBLIC_PAGE_SEO[path];
+  const seo = PAGE_SEO[path] ?? NOT_FOUND_SEO;
 
   useEffect(() => {
-    const title = seo?.title ?? "أركان ويب | خدمات رقمية";
-    const description =
-      seo?.description ?? "منصة أركان ويب لخدمات تصميم وتطوير المواقع الإلكترونية.";
+    const title = seo.title;
+    const description = seo.description;
     const canonicalUrl = `${SEO_SITE_ORIGIN}${path === "/" ? "/" : path}`;
-    const robots = seo ? "index,follow,max-image-preview:large" : "noindex,follow";
+    const robots = seo.indexable ? "index,follow,max-image-preview:large" : "noindex,follow";
 
     document.title = title;
     setMetaContent('meta[name="description"]', "name", "description", description);
@@ -211,7 +276,7 @@ function Router() {
         </ProtectedRoute>
       </Route>
 
-      <Route component={Home} />
+      <Route component={NotFound} />
     </Switch>
   );
 

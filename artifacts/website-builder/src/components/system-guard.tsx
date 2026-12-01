@@ -222,12 +222,12 @@ export function SystemGuard({ children }: PropsWithChildren) {
                     ولو لسه محملتوش.. اضغط هنا لتحميل نسختك 👇
                   </p>
                   <div className="mt-4">
-                    <a href={status.appUpdateLink} target="_blank" rel="noreferrer">
-                      <Button className="h-12 rounded-2xl bg-gradient-to-l from-blue-500 to-blue-700 px-6 shadow-[0_0_30px_rgba(59,130,246,0.24)] hover:from-blue-400 hover:to-blue-600">
+                    <Button asChild className="h-12 rounded-2xl px-6 shadow-[0_0_30px_rgba(59,130,246,0.24)]">
+                      <a href={status.appUpdateLink} target="_blank" rel="noopener noreferrer">
                         <DownloadCloud className="w-5 h-5 ms-2" />
                         تحميل تطبيق الأندرويد
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -236,24 +236,24 @@ export function SystemGuard({ children }: PropsWithChildren) {
             {/* App Cross-Routing */}
             {!isWeb && (appBlocked || forceUpdateBlocked) && status.appShowWebAlternative && (
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <a href={DEFAULT_PUBLIC_WEBSITE_URL} target="_blank" rel="noreferrer" className="w-full sm:w-auto">
-                  <Button variant="secondary" className="h-12 w-full rounded-2xl border border-white/15 bg-white/10 text-white hover:bg-white/15 sm:w-auto">
+                <Button asChild variant="outline" className="h-12 w-full rounded-2xl border-white/15 bg-white/10 text-white hover:bg-white/15 sm:w-auto">
+                  <a href={DEFAULT_PUBLIC_WEBSITE_URL} target="_blank" rel="noopener noreferrer">
                     <Globe className="w-5 h-5 ms-2" />
                     افتح موقع أركان
-                  </Button>
-                </a>
+                  </a>
+                </Button>
               </div>
             )}
 
             {/* App Force Update Button */}
             {!isWeb && forceUpdateBlocked && canShowDownload && (
               <div className="mt-8">
-                <a href={status.appUpdateLink} target="_blank" rel="noreferrer">
-                  <Button className="h-14 w-full rounded-2xl bg-gradient-to-l from-amber-400 to-amber-600 text-slate-950 shadow-[0_0_40px_rgba(251,191,36,0.2)] hover:from-amber-300 hover:to-amber-500">
+                <Button asChild className="h-14 w-full rounded-2xl">
+                  <a href={status.appUpdateLink} target="_blank" rel="noopener noreferrer">
                     <DownloadCloud className="w-6 h-6 ms-2" />
                     تحميل التحديث
-                  </Button>
-                </a>
+                  </a>
+                </Button>
               </div>
             )}
 

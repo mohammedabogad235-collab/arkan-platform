@@ -102,7 +102,7 @@ export default function AdminLogin() {
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="password" className="text-white/70 text-sm font-medium">كلمة المرور</Label>
-              <div className="relative">
+              <div className="relative" dir="ltr">
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -111,13 +111,15 @@ export default function AdminLogin() {
                   placeholder="أدخل كلمة المرور"
                   required
                   autoComplete="current-password"
-                  className="bg-white/10 border-white/20 text-white placeholder:text-white/30 focus:border-primary focus-visible:ring-primary/30 h-11 pr-10"
+                  dir="ltr"
+                  className="h-11 border-white/20 bg-white/10 pr-11 text-white placeholder:text-white/30 focus:border-primary focus-visible:ring-primary/30"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
-                  tabIndex={-1}
+                  aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 grid w-11 place-items-center text-white/60 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>

@@ -167,7 +167,7 @@ export default function ChatPage() {
                             <Input value={editContent} onChange={e => setEditContent(e.target.value)} className="h-8 text-black bg-white" />
                             <div className="flex gap-2 justify-end">
                               <Button size="sm" variant="ghost" onClick={() => setEditingMsgId(null)} className="h-7 text-xs text-white hover:text-gray-200">إلغاء</Button>
-                              <Button size="sm" onClick={() => submitEdit(msg.id)} className="h-7 text-xs bg-green-500 hover:bg-green-600 text-white">حفظ</Button>
+                              <Button size="sm" onClick={() => submitEdit(msg.id)} className="h-7 text-xs">حفظ</Button>
                             </div>
                           </div>
                         ) : (

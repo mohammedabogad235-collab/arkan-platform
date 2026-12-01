@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useListTestimonials, useCreateTestimonial, getListTestimonialsQueryKey } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,13 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Star, Send, CheckCircle } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Testimonials() {
   const { data: testimonials, isLoading } = useListTestimonials();
   const { user, isAuthenticated } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const createTestimonial = useCreateTestimonial();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -53,7 +55,7 @@ export default function Testimonials() {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {[1, 2, 3, 4, 5, 6].map(i => (
-            <Card key={i} className="animate-pulse h-64 bg-muted rounded-xl border-none" />
+            <Card key={i} className="h-64 animate-pulse rounded-xl border-none bg-muted motion-reduce:animate-none" />
           ))}
         </div>
       ) : activeTestimonials.length === 0 ? (
@@ -62,16 +64,17 @@ export default function Testimonials() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {(Array.isArray(activeTestimonials) ? activeTestimonials : []).map((testimonial, i) => (
+          {activeTestimonials.map((testimonial, i) => (
             <motion.div
               key={testimonial.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+              whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : i * 0.05 }}
             >
-              <Card className="h-full bg-card hover:shadow-xl transition-shadow duration-300 border-border/50">
+              <Card className="h-full border-border/50 bg-card">
                 <CardContent className="p-8 flex flex-col h-full">
-                  <div className="flex gap-1 mb-6 text-secondary">
+                  <div className="mb-6 flex gap-1 text-[#F59F0A]">
                     {Array.from({ length: 5 }).map((_, j) => (
                       <Star key={j} className={`w-5 h-5 ${j < testimonial.rating ? 'fill-current' : 'text-muted'}`} />
                     ))}
@@ -108,14 +111,15 @@ export default function Testimonials() {
         {!isAuthenticated ? (
           <div className="text-center py-10 bg-muted/30 rounded-2xl border border-dashed">
             <p className="text-muted-foreground mb-4">يجب تسجيل الدخول لإضافة رأيك</p>
-            <a href="/login">
-              <Button>تسجيل الدخول</Button>
-            </a>
+            <Button asChild>
+              <Link href="/login">تسجيل الدخول</Link>
+            </Button>
           </div>
         ) : submitted ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.95 }}
+            animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.3 }}
             className="text-center py-12 bg-green-50 rounded-2xl border border-green-200"
           >
             <CheckCircle className="w-14 h-14 text-green-500 mx-auto mb-4" />

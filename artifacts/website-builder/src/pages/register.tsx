@@ -148,7 +148,7 @@ export default function Register() {
                   <FormItem>
                     <FormLabel>كلمة المرور</FormLabel>
                     <FormControl>
-                      <div className="relative">
+                      <div className="relative" dir="ltr">
                         <Input
                           type={showPassword ? "text" : "password"}
                           placeholder="على الأقل 6 أحرف"
@@ -159,8 +159,9 @@ export default function Register() {
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground transition-colors"
-                          tabIndex={-1}
+                          aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                          aria-pressed={showPassword}
+                          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-e-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                         >
                           {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                         </button>

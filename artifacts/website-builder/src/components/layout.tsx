@@ -2,7 +2,8 @@ import { ReactNode, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/lib/auth";
 import { Link, useLocation } from "wouter";
-import { BadgeCheck, Download, MessageCircle, Menu, X, Home, ShoppingBag, Star, LayoutDashboard, User as UserIcon, LogOut, Phone, Mail, MapPin } from "lucide-react";
+import { Download, MessageCircle, Menu, LayoutDashboard, User as UserIcon, LogOut, Phone, Mail, MapPin } from "lucide-react";
+import { FaFacebookF, FaInstagram, FaTwitter, FaWhatsapp } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -82,9 +83,9 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
             <div className="flex items-center gap-3">
               {isMainAdmin && (
-                <Link href="/">
-                  <Button variant="outline" size="sm" className="border-white/20 text-white/70 hover:bg-white/10 hover:text-white bg-transparent">موقع العملاء</Button>
-                </Link>
+                <Button asChild variant="outline" size="sm" className="border-white/20 bg-transparent text-white/70 hover:bg-white/10 hover:text-white">
+                  <Link href="/">موقع العملاء</Link>
+                </Button>
               )}
               <div className="flex items-center gap-2 text-sm text-white/50 border border-white/10 rounded-full px-3 py-1">
                 <UserIcon className="w-3.5 h-3.5" />
@@ -117,7 +118,6 @@ export function Layout({ children }: { children: ReactNode }) {
     </>
   );
 
-  const hasContact = settings && (settings.phone1 || settings.phone2 || settings.email || settings.whatsapp || settings.address);
   const hasSocial = settings && (settings.facebookUrl || settings.instagramUrl || settings.twitterUrl);
 
   return (
@@ -136,26 +136,21 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="hidden items-center gap-2 lg:flex">
-              <Link href="/certificate/verify">
-                <Button variant="outline" size="sm">
-                  <BadgeCheck className="ms-1 h-4 w-4" />
-                  التحقق من الشهادات
-                </Button>
+            <div className="hidden items-center gap-4 lg:flex">
+              <Link href="/certificate/verify" className="text-sm font-medium text-foreground transition-colors hover:text-primary">
+                التحقق من الشهادات
               </Link>
-              <a href={APP_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
-                <Button variant="secondary" size="sm">
-                  <Download className="ms-1 h-4 w-4" />
-                  تحميل التطبيق
-                </Button>
+              <a href={APP_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary">
+                <Download aria-hidden="true" className="h-4 w-4" />
+                تحميل التطبيق
               </a>
             </div>
             {isAuthenticated ? (
               <div className="flex items-center gap-4">
                 {isClient && (
-                  <Link href="/order" className="hidden sm:block">
-                    <Button variant="default" size="sm">طلب موقع جديد</Button>
-                  </Link>
+                  <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+                    <Link href="/order">طلب موقع جديد</Link>
+                  </Button>
                 )}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <UserIcon className="w-4 h-4" />
@@ -167,12 +162,12 @@ export function Layout({ children }: { children: ReactNode }) {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <Link href="/login">
-                  <Button variant="ghost" size="sm">تسجيل الدخول</Button>
-                </Link>
-                <Link href="/register">
-                  <Button variant="default" size="sm">حساب جديد</Button>
-                </Link>
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/login">تسجيل الدخول</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link href="/register">حساب جديد</Link>
+                </Button>
               </div>
             )}
 
@@ -186,22 +181,27 @@ export function Layout({ children }: { children: ReactNode }) {
                 <SheetTitle className="sr-only">قائمة التنقل</SheetTitle>
                 <SheetDescription className="sr-only">روابط الموقع والإجراءات المتاحة.</SheetDescription>
                 <NavLinks />
-                <Link href="/certificate/verify" onClick={() => setOpen(false)}>
-                  <Button variant="outline" className="w-full">
-                    <BadgeCheck className="ms-2 h-4 w-4" />
-                    التحقق من الشهادات
-                  </Button>
+                <Link href="/certificate/verify" onClick={() => setOpen(false)} className="text-sm font-medium text-foreground hover:text-primary">
+                  التحقق من الشهادات
                 </Link>
-                <a href={APP_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
-                  <Button variant="secondary" className="w-full">
-                    <Download className="ms-2 h-4 w-4" />
-                    تحميل التطبيق
-                  </Button>
+                <a href={APP_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
+                  <Download aria-hidden="true" className="h-4 w-4" />
+                  تحميل التطبيق
                 </a>
                 {isAuthenticated && isClient && (
-                  <Link href="/order" onClick={() => setOpen(false)}>
-                    <Button variant="default" className="w-full">طلب موقع جديد</Button>
-                  </Link>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link href="/order" onClick={() => setOpen(false)}>طلب موقع جديد</Link>
+                  </Button>
+                )}
+                {!isAuthenticated && (
+                  <div className="mt-auto flex flex-col gap-2 border-t pt-5">
+                    <Button asChild variant="ghost" className="w-full">
+                      <Link href="/login" onClick={() => setOpen(false)}>تسجيل الدخول</Link>
+                    </Button>
+                    <Button asChild className="w-full">
+                      <Link href="/register" onClick={() => setOpen(false)}>حساب جديد</Link>
+                    </Button>
+                  </div>
                 )}
               </SheetContent>
             </Sheet>
@@ -231,77 +231,95 @@ export function Layout({ children }: { children: ReactNode }) {
         )
       )}
 
-      <footer className="border-t bg-white mt-auto">
-        {hasContact && (
-          <div className="bg-primary/5 border-b">
-            <div className="container mx-auto px-4 py-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {settings.phone1 && (
-                  <a href={`tel:${settings.phone1}`} className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors group">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors shrink-0">
-                      <Phone className="w-4 h-4 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground/70">هاتف</p>
-                      <p className="font-medium text-foreground" dir="ltr">{settings.phone1}</p>
-                    </div>
-                  </a>
-                )}
-                {settings.phone2 && (
-                  <a href={`tel:${settings.phone2}`} className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors group">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors shrink-0">
-                      <Phone className="w-4 h-4 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground/70">هاتف 2</p>
-                      <p className="font-medium text-foreground" dir="ltr">{settings.phone2}</p>
-                    </div>
-                  </a>
-                )}
-                {settings.whatsapp && (
-                  <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors group">
-                    <div className="w-9 h-9 rounded-full bg-green-500/10 flex items-center justify-center group-hover:bg-green-500/20 transition-colors shrink-0">
-                      <MessageCircle className="w-4 h-4 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground/70">واتساب</p>
-                      <p className="font-medium text-foreground" dir="ltr">{settings.whatsapp}</p>
-                    </div>
-                  </a>
-                )}
-                {settings.email && (
-                  <a href={`mailto:${settings.email}`} className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors group">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors shrink-0">
-                      <Mail className="w-4 h-4 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground/70">البريد الإلكتروني</p>
-                      <p className="font-medium text-foreground" dir="ltr">{settings.email}</p>
-                    </div>
-                  </a>
-                )}
+      <footer className="mt-auto border-t bg-white">
+        <div className="container mx-auto px-4 py-12 sm:py-14">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:gap-10 lg:grid-cols-3">
+            <section aria-labelledby="footer-about-title" className="col-span-2 min-w-0 lg:col-span-1">
+              <div className="mb-4 flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground">A</div>
+                <h2 id="footer-about-title" className="text-lg font-bold text-foreground">أركان ويب</h2>
               </div>
-            </div>
-          </div>
-        )}
+              <p className="max-w-sm text-sm leading-7 text-muted-foreground">
+                نصمم ونطور مواقع إلكترونية تساعد أصحاب الأعمال على تقديم خدماتهم والوصول إلى عملائهم بسهولة.
+              </p>
+            </section>
 
-        <div className="container mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm">A</div>
-            <span className="font-semibold text-muted-foreground">Arkan &copy; {new Date().getFullYear()}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 justify-center">
-            {hasSocial && (
-              <div className="flex items-center gap-3">
-                {settings.facebookUrl && <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors text-sm">فيسبوك</a>}
-                {settings.instagramUrl && <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors text-sm">إنستغرام</a>}
-                {settings.twitterUrl && <a href={settings.twitterUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors text-sm">تويتر</a>}
+            <nav aria-label="روابط سريعة" className="min-w-0">
+              <h2 className="mb-4 text-base font-bold text-foreground">روابط سريعة</h2>
+              <div className="grid gap-3 text-sm">
+                <Link href="/" className="text-muted-foreground transition-colors hover:text-primary">الرئيسية</Link>
+                <Link href="/testimonials" className="text-muted-foreground transition-colors hover:text-primary">آراء العملاء</Link>
+                <Link href="/certificate/verify" className="text-muted-foreground transition-colors hover:text-primary">التحقق من الشهادات</Link>
+                <a href={APP_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-primary">
+                  <Download aria-hidden="true" className="h-4 w-4" />
+                  تحميل التطبيق
+                </a>
+                <Link href="/terms" className="text-muted-foreground transition-colors hover:text-primary">الشروط والأحكام</Link>
+                <Link href="/privacy" className="text-muted-foreground transition-colors hover:text-primary">سياسة الخصوصية</Link>
               </div>
-            )}
-            <div className="flex gap-4 text-sm text-muted-foreground">
-              <Link href="/certificate/verify" className="hover:text-primary transition-colors">التحقق من الشهادات</Link>
-              <Link href="/terms" className="hover:text-primary transition-colors">الشروط والأحكام</Link>
-              <Link href="/privacy" className="hover:text-primary transition-colors">سياسة الخصوصية</Link>
+            </nav>
+
+            <section aria-labelledby="footer-contact-title" className="min-w-0">
+              <h2 id="footer-contact-title" className="mb-4 text-base font-bold text-foreground">تواصل معنا</h2>
+              <div className="grid gap-3 text-sm">
+                {settings?.phone1 && (
+                  <a href={`tel:${settings.phone1}`} className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-primary">
+                    <Phone aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span dir="ltr">{settings.phone1}</span>
+                  </a>
+                )}
+                {settings?.phone2 && (
+                  <a href={`tel:${settings.phone2}`} className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-primary">
+                    <Phone aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span dir="ltr">{settings.phone2}</span>
+                  </a>
+                )}
+                {settings?.email && (
+                  <a href={`mailto:${settings.email}`} className="inline-flex items-center gap-2 break-all text-muted-foreground transition-colors hover:text-primary">
+                    <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    {settings.email}
+                  </a>
+                )}
+                {settings?.whatsapp && (
+                  <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-primary">
+                    <FaWhatsapp aria-hidden="true" className="h-4 w-4 shrink-0 text-[#25D366]" />
+                    <span dir="ltr">{settings.whatsapp}</span>
+                  </a>
+                )}
+                {settings?.address && (
+                  <p className="inline-flex items-start gap-2 leading-6 text-muted-foreground">
+                    <MapPin aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                    {settings.address}
+                  </p>
+                )}
+              </div>
+              {hasSocial && (
+                <div className="mt-5 flex items-center gap-3">
+                  {settings.facebookUrl && (
+                    <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="فيسبوك" className="flex h-10 w-10 items-center justify-center rounded-xl border bg-white text-[#1877F2] transition-all hover:-translate-y-1 hover:bg-[#1877F2]/5 hover:shadow-sm">
+                      <FaFacebookF aria-hidden="true" className="h-5 w-5" />
+                    </a>
+                  )}
+                  {settings.instagramUrl && (
+                    <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="إنستغرام" className="flex h-10 w-10 items-center justify-center rounded-xl border bg-white text-[#E1306C] transition-all hover:-translate-y-1 hover:bg-[#E1306C]/5 hover:shadow-sm">
+                      <FaInstagram aria-hidden="true" className="h-5 w-5" />
+                    </a>
+                  )}
+                  {settings.twitterUrl && (
+                    <a href={settings.twitterUrl} target="_blank" rel="noopener noreferrer" aria-label="تويتر" className="flex h-10 w-10 items-center justify-center rounded-xl border bg-white text-foreground transition-all hover:-translate-y-1 hover:bg-foreground/5 hover:shadow-sm">
+                      <FaTwitter aria-hidden="true" className="h-5 w-5" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="mt-10 flex flex-col gap-3 border-t pt-5 text-center text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:text-right">
+            <p>أركان ويب &copy; {new Date().getFullYear()} - جميع الحقوق محفوظة</p>
+            <div className="flex justify-center gap-4">
+              <Link href="/terms" className="transition-colors hover:text-primary">الشروط والأحكام</Link>
+              <Link href="/privacy" className="transition-colors hover:text-primary">الخصوصية</Link>
             </div>
           </div>
         </div>

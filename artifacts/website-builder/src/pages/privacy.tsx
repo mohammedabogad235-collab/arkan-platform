@@ -49,12 +49,12 @@ export default function Privacy() {
     // Added responsive padding
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 max-w-4xl">
       <div className="mb-8">
-        <Link href="/">
-          <Button variant="ghost" className="mb-4 gap-2">
+        <Button asChild variant="ghost" className="mb-4 gap-2">
+          <Link href="/">
             <ArrowRight className="h-4 w-4" />
             العودة للرئيسية
-          </Button>
-        </Link>
+          </Link>
+        </Button>
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
             <Shield className="h-5 w-5 text-primary" />

@@ -162,7 +162,7 @@ export default function AdminSystemStatus() {
           <Button
             onClick={save}
             disabled={update.isPending}
-            className="h-14 px-6 rounded-2xl bg-gradient-to-l from-blue-600 to-amber-500 hover:from-blue-500 hover:to-amber-400 text-base font-semibold shadow-[0_0_30px_rgba(59,130,246,0.22)]"
+            className="h-14 rounded-2xl px-6 text-base font-semibold shadow-[0_0_30px_rgba(59,130,246,0.22)]"
           >
             <BellRing className="w-4 h-4 ms-2" />
             {update.isPending ? "جارٍ الحفظ..." : "حفظ الإعدادات"}
@@ -334,7 +334,7 @@ export default function AdminSystemStatus() {
                     dir="ltr"
                   />
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     onClick={() => setWebMaintenanceEndLocal("")}
                     className="bg-white/10 text-white hover:bg-white/15 border border-white/10"
                   >
@@ -360,7 +360,7 @@ export default function AdminSystemStatus() {
                     dir="ltr"
                   />
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     onClick={() => setAppMaintenanceEndLocal("")}
                     className="bg-white/10 text-white hover:bg-white/15 border border-white/10"
                   >
@@ -397,7 +397,7 @@ export default function AdminSystemStatus() {
                 <Button
                   onClick={save}
                   disabled={update.isPending}
-                  className="h-12 px-6 rounded-2xl bg-gradient-to-l from-blue-600 to-amber-500 hover:from-blue-500 hover:to-amber-400 text-base font-semibold"
+                  className="h-12 rounded-2xl px-6 text-base font-semibold"
                 >
                   <Save className="w-4 h-4 ms-2" />
                   {update.isPending ? "جارٍ الحفظ..." : "حفظ الإعدادات وتحديث الحالة"}

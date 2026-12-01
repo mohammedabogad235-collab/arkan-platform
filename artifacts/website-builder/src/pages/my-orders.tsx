@@ -446,7 +446,7 @@ export default function MyOrders() {
             const displayStatus = getDisplayStatus(order);
 
             return (
-              <Card key={order.id} className="overflow-hidden hover:shadow-lg transition-shadow border border-border/60">
+              <Card key={order.id} className="overflow-hidden border border-border/60">
                 <CardHeader className="bg-gradient-to-l from-muted/40 to-muted/10 border-b px-6 py-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="min-w-0">

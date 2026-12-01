@@ -1212,10 +1212,11 @@ export default function Admin() {
             size="sm"
             className="gap-2 rounded-xl border-gray-200 bg-white hover:bg-gray-50"
             title="حالة النظام والصيانة"
+            aria-label="حالة النظام والصيانة"
           >
             <Link href="/admin/system-status">
               <Shield className="w-4 h-4" />
-              حالة النظام والصيانة
+              <span className="hidden sm:inline">حالة النظام والصيانة</span>
             </Link>
           </Button>
 
@@ -1503,7 +1504,7 @@ export default function Admin() {
                                         <Input value={editContent} onChange={e => setEditContent(e.target.value)} className="h-8 text-black bg-white" />
                                         <div className="flex gap-2 justify-end">
                                           <Button size="sm" variant="ghost" onClick={() => setEditingMsgId(null)} className="h-7 text-xs text-white hover:text-gray-200">إلغاء</Button>
-                                          <Button size="sm" onClick={() => submitEditMessage(m.id)} className="h-7 text-xs bg-green-500 hover:bg-green-600 text-white">حفظ</Button>
+                                          <Button size="sm" onClick={() => submitEditMessage(m.id)} className="h-7 text-xs">حفظ</Button>
                                         </div>
                                       </div>
                                     ) : (
@@ -2074,18 +2075,18 @@ export default function Admin() {
                 <form onSubmit={handleChangePassword} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label>كلمة المرور الجديدة</Label>
-                    <div className="relative">
-                      <Input type={showNewPw ? "text" : "password"} value={pwForm.newPassword} onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))} required placeholder="6 أحرف على الأقل" className="pr-10" />
-                      <button type="button" onClick={() => setShowNewPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" tabIndex={-1}>
+                    <div className="relative" dir="ltr">
+                      <Input type={showNewPw ? "text" : "password"} value={pwForm.newPassword} onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))} required placeholder="6 أحرف على الأقل" dir="ltr" className="pe-11" />
+                      <button type="button" onClick={() => setShowNewPw(v => !v)} aria-label={showNewPw ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showNewPw} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
                         {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label>تأكيد كلمة المرور</Label>
-                    <div className="relative">
-                      <Input type={showConfirmPw ? "text" : "password"} value={pwForm.confirm} onChange={e => setPwForm(f => ({ ...f, confirm: e.target.value }))} required placeholder="أعد كتابة كلمة المرور" className="pr-10" />
-                      <button type="button" onClick={() => setShowConfirmPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" tabIndex={-1}>
+                    <div className="relative" dir="ltr">
+                      <Input type={showConfirmPw ? "text" : "password"} value={pwForm.confirm} onChange={e => setPwForm(f => ({ ...f, confirm: e.target.value }))} required placeholder="أعد كتابة كلمة المرور" dir="ltr" className="pe-11" />
+                      <button type="button" onClick={() => setShowConfirmPw(v => !v)} aria-label={showConfirmPw ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={showConfirmPw} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
                         {showConfirmPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>

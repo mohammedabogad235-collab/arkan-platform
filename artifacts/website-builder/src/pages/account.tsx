@@ -59,7 +59,7 @@ export default function AccountDashboard() {
                 تابع مشاريعك ومدفوعاتك، وتواصل مع فريقنا من مكان واحد. نحن هنا لنحوّل فكرتك إلى تجربة رقمية مميزة.
               </p>
             </div>
-            <Button asChild className="h-12 shrink-0 rounded-xl bg-amber-400 px-5 font-bold text-slate-950 hover:bg-amber-300">
+            <Button asChild className="h-12 shrink-0 rounded-xl px-5 font-bold">
               <Link href="/order">
                 <Plus className="ms-2 h-4 w-4" />
                 اطلب موقعاً جديداً
@@ -159,11 +159,11 @@ export default function AccountDashboard() {
                 </Button>
               </CardContent>
             </Card>
-            <Card className="rounded-2xl border-amber-200 bg-gradient-to-br from-amber-50 to-white shadow-sm">
+            <Card className="rounded-2xl border-primary/15 bg-gradient-to-br from-primary/5 to-white shadow-sm">
               <CardContent className="p-5 sm:p-6">
                 <h2 className="font-bold text-slate-900">جاهز لفكرتك التالية؟</h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">ابدأ طلباً جديداً وسنساعدك في كل خطوة.</p>
-                <Button asChild variant="link" className="mt-2 h-auto px-0 text-amber-700">
+                <Button asChild variant="link" className="mt-2 h-auto px-0 text-primary">
                   <Link href="/order">إنشاء طلب جديد <ArrowLeft className="me-2 h-4 w-4" /></Link>
                 </Button>
               </CardContent>

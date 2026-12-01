@@ -653,8 +653,8 @@ export default function Order() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t flex justify-end">
-                  <Button type="submit" size="lg" className="h-14 px-12 text-lg gap-2" disabled={createOrder.isPending || !agreedToTerms}>
+                <div className="flex justify-end border-t pt-4">
+                  <Button type="submit" size="lg" className="h-auto min-h-14 w-full whitespace-normal px-4 py-3 text-sm leading-6 sm:w-auto sm:px-10 sm:text-base" disabled={createOrder.isPending || !agreedToTerms}>
                     <CheckCircle2 className="h-5 w-5" />
                     {createOrder.isPending ? "جاري الإرسال..." : shouldCollectPayment ? "إرسال الطلب والانتقال للدفع" : "إرسال الطلب"}
                   </Button>

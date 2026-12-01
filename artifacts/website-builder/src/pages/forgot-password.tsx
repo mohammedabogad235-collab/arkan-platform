@@ -195,7 +195,7 @@ export default function ForgotPassword() {
                 {/* New password */}
                 <div className="space-y-1.5">
                   <Label htmlFor="newPassword">كلمة المرور الجديدة</Label>
-                  <div className="relative">
+                  <div className="relative" dir="ltr">
                     <Input
                       id="newPassword"
                       type={showPassword ? "text" : "password"}
@@ -209,8 +209,9 @@ export default function ForgotPassword() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
-                      tabIndex={-1}
+                      aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                      aria-pressed={showPassword}
+                      className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-e-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                     </button>
@@ -220,7 +221,7 @@ export default function ForgotPassword() {
                 {/* Confirm password */}
                 <div className="space-y-1.5">
                   <Label htmlFor="confirmPassword">تأكيد كلمة المرور</Label>
-                  <div className="relative">
+                  <div className="relative" dir="ltr">
                     <Input
                       id="confirmPassword"
                       type={showConfirm ? "text" : "password"}
@@ -234,8 +235,9 @@ export default function ForgotPassword() {
                     <button
                       type="button"
                       onClick={() => setShowConfirm(!showConfirm)}
-                      className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
-                      tabIndex={-1}
+                      aria-label={showConfirm ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                      aria-pressed={showConfirm}
+                      className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-e-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                     </button>
