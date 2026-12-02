@@ -303,32 +303,48 @@ export default function Order() {
   return (
     <div className="min-h-full bg-slate-50 px-4 py-6 sm:px-6 sm:py-10" dir="rtl">
       <div className="mx-auto max-w-3xl">
-      <header className="mb-6 flex flex-col gap-4 rounded-[1.75rem] bg-gradient-to-br from-slate-950 via-[#10234a] to-blue-800 px-5 py-6 text-white shadow-xl shadow-blue-950/10 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-        <div>
-          <p className="text-xs font-bold tracking-wide text-blue-200">مساحة العميل · طلب جديد</p>
-        <div className="flex items-center gap-3 mb-4">
-          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${step === "form" ? "bg-primary text-white" : "bg-green-500 text-white"}`}>
-            {step === "form" ? "1" : <CheckCircle2 className="w-4 h-4" />}
+      <header className="relative isolate mb-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-slate-950 via-[#10234a] to-blue-800 px-5 py-6 text-white shadow-xl shadow-blue-950/10 sm:px-7 sm:py-7">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-16 -z-10 h-48 w-48 rounded-full bg-amber-300/20 blur-3xl" />
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-bold tracking-wide text-blue-200">مساحة العميل · ابدأ مشروعك</p>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              {step === "form" ? "خلّ فكرتك تبدأ من هنا" : "تم استلام طلبك!"}
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100/80 sm:text-base">
+              {step === "form"
+                ? "شاركنا تفاصيل موقعك، وفريق أركان يتابع معك خطوة بخطوة حتى الإطلاق."
+                : "طلبك الآن لدى فريقنا. تابع التفاصيل والخطوة القادمة من صفحة طلباتي."}
+            </p>
           </div>
-          <div className="h-1 flex-1 rounded-full bg-white/20">
-            <div className={`h-full rounded-full bg-amber-400 transition-all duration-500 ${step === "receipt" ? "w-full" : "w-0"}`} />
-          </div>
-          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${step === "receipt" ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>
-            2
+          <div className="w-full rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur sm:max-w-[18rem]">
+            <div className="mb-3 flex items-center justify-between text-xs font-bold text-blue-100">
+              <span>رحلة طلبك</span>
+              <span>الخطوة {step === "form" ? "١ من ٢" : "٢ من ٢"}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${step === "form" ? "bg-amber-400 text-slate-950" : "bg-emerald-400 text-slate-950"}`}>
+                {step === "form" ? "١" : <CheckCircle2 className="h-4 w-4" />}
+              </div>
+              <div className="h-1 flex-1 rounded-full bg-white/20">
+                <div className={`h-full rounded-full bg-amber-400 transition-all duration-500 ${step === "receipt" ? "w-full" : "w-0"}`} />
+              </div>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${step === "receipt" ? "bg-amber-400 text-slate-950" : "border border-white/30 bg-white/10 text-white/70"}`}>
+                ٢
+              </div>
+            </div>
+            <div className="mt-2 flex justify-between text-[11px] text-white/65">
+              <span>تفاصيل المشروع</span>
+              <span>تأكيد الطلب</span>
+            </div>
           </div>
         </div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-          {step === "form" ? "طلب موقع جديد" : "تم استلام طلبك!"}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-blue-100/80 sm:text-base">
-          {step === "form"
-            ? "أخبرنا عن موقعك وسنتواصل معك لتحديد الباقة والسعر المناسب."
-            : "الخطوة الأخيرة: ادفع المقدم وأدخل بيانات التحويل لبدء التنفيذ فوراً."}
-        </p>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+          <p className="text-xs text-white/70">فريقنا يراجع كل التفاصيل قبل تحديد السعر وخطة التنفيذ.</p>
+          <Button asChild variant="outline" className="h-10 shrink-0 rounded-xl border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white">
+            <Link href="/chat"><MessageCircle className="ms-2 h-4 w-4" />تحتاج مساعدة؟</Link>
+          </Button>
         </div>
-        <Button asChild variant="outline" className="h-11 shrink-0 rounded-xl border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white">
-          <Link href="/chat"><MessageCircle className="ms-2 h-4 w-4" />تحتاج مساعدة؟</Link>
-        </Button>
       </header>
 
       {step === "form" && (
@@ -371,9 +387,12 @@ export default function Order() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
 
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">1</div>
-                    <h3 className="text-xl font-semibold">معلومات الموقع</h3>
+                  <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-50 to-white p-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white shadow-md shadow-blue-600/20">١</div>
+                    <div>
+                      <h3 className="text-lg font-extrabold text-slate-900">عرّفنا على مشروعك</h3>
+                      <p className="mt-0.5 text-xs text-slate-500">اسم الموقع ونوعه وأهم التفاصيل المطلوبة</p>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <FormField
@@ -435,10 +454,13 @@ export default function Order() {
                   />
                 </div>
 
-                <div className="space-y-4 pt-2">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">2</div>
-                    <h3 className="text-xl font-semibold">تفضيلات الدفع</h3>
+                <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 pt-5 sm:p-5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-sm font-extrabold text-amber-800">٢</div>
+                    <div>
+                      <h3 className="text-lg font-extrabold text-slate-900">تفضيلات الدفع</h3>
+                      <p className="mt-0.5 text-xs text-slate-500">اختر العملة وطريقة الدفع المناسبة لك</p>
+                    </div>
                   </div>
 
                   <FormField

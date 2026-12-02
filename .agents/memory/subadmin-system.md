@@ -4,7 +4,7 @@ description: How the sub-admin (مشرف فرعي) feature works — DB, API, an
 ---
 
 ## DB columns added to `users` table
-- `permissions TEXT` — nullable JSON array e.g. `["orders","users","finances"]`
+- `permissions TEXT` — nullable JSON array e.g. `["orders","users","finances","system-status"]`
 - `is_active BOOLEAN NOT NULL DEFAULT TRUE` — blocks login when false
 
 ## Role values
@@ -26,6 +26,7 @@ description: How the sub-admin (مشرف فرعي) feature works — DB, API, an
 ## Frontend
 - `auth.tsx`: ProtectedRoute allows `subadmin` role into admin panel
 - `admin.tsx`: NAV computed dynamically — main admin sees all tabs + "مشرفون فرعيون"; subadmin sees only tabs in their `permissions[]`
-- `PERMISSIONS_LIST` in admin.tsx defines the 9 available permission keys
+- `PERMISSIONS_LIST` in admin.tsx defines available permission keys, including `system-status` for platform maintenance controls
+- `/system-status` updates require `system-status` for sub-admins; the maintenance link is hidden unless the permission is granted
 
 **Why:** User requested sub-admin management with per-permission control and activate/deactivate capability.

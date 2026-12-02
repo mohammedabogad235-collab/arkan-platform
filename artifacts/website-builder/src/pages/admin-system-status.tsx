@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useSystemStatus, useUpdateSystemStatus, type SystemStatus, SYSTEM_STATUS_KEY } from "@/lib/use-system-status";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
+import { Link } from "wouter";
 
 function isoToDatetimeLocal(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -31,9 +33,15 @@ const DEFAULT_APK_LINK =
 
 export default function AdminSystemStatus() {
   const { toast } = useToast();
+  const { user, isLoading: authLoading } = useAuth();
   const queryClient = useQueryClient();
   const formInitialized = useRef(false);
 
+  const userPermissions =
+    user && "permissions" in user && Array.isArray(user.permissions)
+      ? user.permissions.filter((permission): permission is string => typeof permission === "string")
+      : [];
+  const canManageSystemStatus = user?.role === "admin" || userPermissions.includes("system-status");
   const { data, isLoading, error } = useSystemStatus();
   const update = useUpdateSystemStatus();
 
@@ -102,6 +110,25 @@ export default function AdminSystemStatus() {
 
   const webCountdownEnabled = webMaintenanceEndLocal.trim().length > 0;
   const appCountdownEnabled = appMaintenanceEndLocal.trim().length > 0;
+
+  if (!authLoading && !canManageSystemStatus) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white" dir="rtl">
+        <div className="max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center shadow-2xl">
+          <Shield className="mx-auto h-12 w-12 text-amber-300" />
+          <h1 className="mt-4 text-xl font-bold">ليس لديك صلاحية إعدادات المنصة</h1>
+          <p className="mt-2 text-sm leading-6 text-white/65">اطلب من مدير المنصة تفعيل صلاحية «إعدادات المنصة ووضع الصيانة» لحسابك.</p>
+          <Button asChild className="mt-6 rounded-xl">
+            <Link href="/admin">العودة إلى لوحة الإدارة</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (authLoading) {
+    return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white" role="status">جارٍ التحقق من الصلاحيات...</div>;
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-white" dir="rtl">

@@ -41,7 +41,7 @@ import {
   CreditCard, Package, BarChart3, Globe, Phone, Mail, MapPin,
   Facebook, Instagram, Twitter, ChevronDown, ChevronUp, Check, X,
   Clock, Banknote, Star, ArrowUpRight, Tag, Calendar, Shield,
-  MessageCircle, Bell, Send, Ban, Edit2
+  MessageCircle, Bell, Send, Ban, Edit2, MoreHorizontal
 } from "lucide-react";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
@@ -99,6 +99,8 @@ const NAV_GROUPS = [
   { label: "إدارة المنصة", ids: ["certificate-studio", "settings", "otp-settings", "subadmins"] },
 ];
 
+const MOBILE_PRIMARY_NAV_IDS = ["overview", "orders", "operations", "messages", "finances"];
+
 const PERMISSIONS_LIST = [
   { id: "overview",  label: "الإحصائيات" },
   { id: "orders",    label: "الطلبات" },
@@ -114,6 +116,7 @@ const PERMISSIONS_LIST = [
   { id: "messages",  label: "رؤية الرسائل" }, 
   { id: "reply_messages", label: "الرد على الرسائل" },
   { id: "modify_messages", label: "تعديل وحذف الرسائل" },
+  { id: "system-status", label: "إعدادات المنصة ووضع الصيانة" },
 ];
 
 function hasNavPermission(navId: string, permissions: string[] = []): boolean {
@@ -200,26 +203,31 @@ function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange,
   const [savingAmount, setSavingAmount] = useState(false);
   const liveAmount = amountInput !== "" ? Number(amountInput) : null;
   const displayStatus = getAdminOrderStatus(order);
+  const cardTone = order.status === "completed"
+    ? { border: "border-emerald-200", header: "from-emerald-50/80 via-white to-teal-50/70", icon: "bg-emerald-100 text-emerald-700" }
+    : order.status === "cancelled"
+      ? { border: "border-red-200", header: "from-red-50/80 via-white to-slate-50", icon: "bg-red-100 text-red-700" }
+      : { border: "border-slate-200", header: "from-blue-50/70 via-white to-slate-50", icon: "bg-primary/10 text-primary" };
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md">
+    <div className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${cardTone.border}`}>
       <button
         type="button"
         aria-expanded={expanded}
         aria-controls={`admin-order-${order.id}-details`}
-        className="flex w-full items-center justify-between border-b bg-gradient-to-l from-blue-50/70 via-white to-slate-50 px-4 py-4 text-right transition-colors hover:from-blue-50 sm:px-5"
+        className={`flex w-full items-center justify-between border-b bg-gradient-to-l px-4 py-4 text-right transition-colors sm:px-5 ${cardTone.header}`}
         onClick={() => onToggle(order.id)}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-            <Globe className="w-4 h-4 text-primary" />
+          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cardTone.icon}`}>
+            <Globe className="h-4 w-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-foreground truncate">{order.siteName}</span>
               <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${displayStatus.bg} ${displayStatus.color}`}><span className={`w-1.5 h-1.5 rounded-full ${displayStatus.dot}`} />{displayStatus.label}</span>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">{order.siteType} · #{order.id}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{order.siteType} · <span className="font-mono font-semibold text-slate-600">#{String(order.id).padStart(5, "0")}</span></p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -495,6 +503,7 @@ export default function Admin() {
   const userPermissions: string[] = Array.isArray((currentUser as any)?.permissions) ? (currentUser as any).permissions : [];
   
   const canViewMessages = isMainAdmin || hasNavPermission("messages", userPermissions);
+  const canManageSystemStatus = isMainAdmin || userPermissions.includes("system-status");
   const canReplyMessages = isMainAdmin || userPermissions.includes("reply_messages");
   const canModifyMessages = isMainAdmin || userPermissions.includes("modify_messages");
 
@@ -520,6 +529,7 @@ export default function Admin() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("overview");
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [expandedOrders, setExpandedOrders] = useState<Set<number>>(new Set());
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileForm, setProfileForm] = useState({ phone: "", email: "", password: "", confirm: "" });
@@ -1187,6 +1197,9 @@ export default function Admin() {
   const NAV = isMainAdmin
     ? (Array.isArray(ALL_NAV) ? ALL_NAV : [])
     : (Array.isArray(ALL_NAV) ? ALL_NAV : []).filter((navItem) => !navItem.adminOnly && hasNavPermission(navItem.id, userPermissions));
+  const mobilePrimaryNav = NAV.filter((item) => MOBILE_PRIMARY_NAV_IDS.includes(item.id));
+  const mobileMoreNav = NAV.filter((item) => !MOBILE_PRIMARY_NAV_IDS.includes(item.id));
+  const mobileMoreIsActive = mobileMoreNav.some((item) => item.id === activeTab);
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col" dir="rtl">
@@ -1209,19 +1222,21 @@ export default function Admin() {
             </div>
           )}
 
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="gap-2 rounded-xl border-gray-200 bg-white hover:bg-gray-50"
-            title="حالة النظام والصيانة"
-            aria-label="حالة النظام والصيانة"
-          >
-            <Link href="/admin/system-status">
-              <Shield className="w-4 h-4" />
-              <span className="hidden sm:inline">حالة النظام والصيانة</span>
-            </Link>
-          </Button>
+          {canManageSystemStatus && (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="gap-2 rounded-xl border-gray-200 bg-white hover:bg-gray-50"
+              title="حالة النظام والصيانة"
+              aria-label="حالة النظام والصيانة"
+            >
+              <Link href="/admin/system-status">
+                <Shield className="w-4 h-4" />
+                <span className="hidden sm:inline">حالة النظام والصيانة</span>
+              </Link>
+            </Button>
+          )}
 
           <div className="relative">
             <Button variant="ghost" size="icon" className="relative" onClick={() => setNotifOpen(true)}>
@@ -1296,16 +1311,18 @@ export default function Admin() {
               );
             })}
 
-            <Button
-              asChild
-              variant="outline"
-              className="mt-3 h-auto w-full justify-start gap-3 rounded-xl border-amber-300/30 bg-amber-400/10 px-3 py-2.5 text-right text-sm font-semibold text-amber-200 hover:bg-amber-400/15 hover:text-amber-100"
-            >
-              <Link href="/admin/system-status">
-                <Shield className="w-4 h-4 shrink-0" />
-                حالة النظام والصيانة
-              </Link>
-            </Button>
+            {canManageSystemStatus && (
+              <Button
+                asChild
+                variant="outline"
+                className="mt-3 h-auto w-full justify-start gap-3 rounded-xl border-amber-300/30 bg-amber-400/10 px-3 py-2.5 text-right text-sm font-semibold text-amber-200 hover:bg-amber-400/15 hover:text-amber-100"
+              >
+                <Link href="/admin/system-status">
+                  <Shield className="w-4 h-4 shrink-0" />
+                  حالة النظام والصيانة
+                </Link>
+              </Button>
+            )}
           </nav>
         </aside>
 
@@ -1611,6 +1628,23 @@ export default function Admin() {
                 <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold">
                   {allOrders.length} طلب إجمالاً
                 </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  { label: "بانتظار المتابعة", count: allOrders.filter(order => ["pending", "payment_required"].includes(order.status)).length, icon: Clock, tone: "border-amber-200 bg-amber-50 text-amber-800" },
+                  { label: "قيد التنفيذ", count: allOrders.filter(order => ["started", "in_progress", "processing"].includes(order.status)).length, icon: TrendingUp, tone: "border-blue-200 bg-blue-50 text-blue-800" },
+                  { label: "طلبات مكتملة", count: allOrders.filter(order => order.status === "completed").length, icon: CheckCircle, tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+                ].map((item) => (
+                  <div key={item.label} className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${item.tone}`}>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80">
+                      <item.icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold opacity-80">{item.label}</p>
+                      <p className="text-xl font-extrabold leading-tight">{item.count}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
               {allOrders.length === 0 ? (
                 <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
@@ -2269,17 +2303,26 @@ export default function Admin() {
                       </div>
 
                       <div className="border-t pt-4">
-                        <p className="text-xs font-semibold text-muted-foreground mb-3">الصلاحيات</p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-bold text-slate-900">صلاحيات الوصول</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">فعّل الأقسام التي يحتاجها هذا الموظف فقط.</p>
+                          </div>
+                          <span className="rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
+                            {(Array.isArray(sub.permissions) ? sub.permissions : []).length} صلاحية
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                           {(Array.isArray(PERMISSIONS_LIST) ? PERMISSIONS_LIST : []).map(perm => {
                             const enabled = (sub.permissions || []).includes(perm.id);
                             return (
                               <div
                                 key={perm.id}
-                                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all ${enabled ? "bg-primary/5 border-primary/30" : "bg-gray-50 border-gray-200"}`}
+                                className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-all ${enabled ? "border-blue-200 bg-gradient-to-l from-blue-50 to-white shadow-sm" : "border-slate-200 bg-slate-50/70 hover:bg-white"}`}
                               >
-                                <span className={`text-sm font-medium ${enabled ? "text-primary" : "text-muted-foreground"}`}>{perm.label}</span>
+                                <span className={`text-sm font-semibold leading-5 ${enabled ? "text-blue-900" : "text-slate-600"}`}>{perm.label}</span>
                                 <Switch
+                                  aria-label={`${perm.label} لـ ${sub.fullName}`}
                                   checked={enabled}
                                   onCheckedChange={async (nextChecked) => {
                                     const currentPerms = Array.isArray(sub.permissions) ? sub.permissions : [];
@@ -2522,34 +2565,96 @@ export default function Admin() {
         </DialogContent>
       </Dialog>
 
-      <nav className="fixed bottom-0 right-0 left-0 z-30 border-t border-white/10 bg-[#111c33]/95 p-3 shadow-[0_-12px_36px_rgba(15,23,42,0.2)] backdrop-blur md:hidden" dir="rtl" aria-label="أقسام لوحة التحكم">
-        <div className="mx-auto flex max-w-xl items-center gap-2">
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">اختر قسم لوحة التحكم</span>
-            <select
-              value={activeTab}
-              onChange={(event) => setActiveTab(event.target.value)}
-              className="h-11 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-400/30"
+      <nav
+        className="fixed bottom-0 right-0 left-0 z-30 border-t border-white/10 bg-[#111c33]/95 px-2 pt-2 shadow-[0_-12px_36px_rgba(15,23,42,0.2)] backdrop-blur md:hidden"
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
+        dir="rtl"
+        aria-label="التنقل في لوحة الإدارة"
+      >
+        <div className="mx-auto flex max-w-xl items-stretch justify-around gap-1">
+          {mobilePrimaryNav.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={item.label}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => setActiveTab(item.id)}
+                className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition-colors ${isActive ? "bg-blue-500/15 text-blue-200" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}
+              >
+                <span className="relative">
+                  <Icon className={`h-5 w-5 ${isActive ? "stroke-[2.5]" : ""}`} />
+                  {item.id === "orders" && pendingReceipts > 0 && (
+                    <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-extrabold text-slate-950">
+                      {pendingReceipts > 9 ? "9+" : pendingReceipts}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate">{item.label}</span>
+                {isActive && <span className="absolute bottom-0 h-0.5 w-7 rounded-full bg-amber-300" />}
+              </button>
+            );
+          })}
+          {(mobileMoreNav.length > 0 || canManageSystemStatus) && (
+            <button
+              type="button"
+              aria-label="المزيد من أقسام الإدارة"
+              aria-expanded={mobileMoreOpen}
+              onClick={() => setMobileMoreOpen(true)}
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition-colors ${mobileMoreIsActive ? "bg-blue-500/15 text-blue-200" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}
             >
-              {NAV_GROUPS.map((group) => {
-                const items = NAV.filter((item) => group.ids.includes(item.id));
-                return items.length ? (
-                  <optgroup key={group.label} label={group.label}>
-                    {items.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}{item.id === "orders" && pendingReceipts > 0 ? ` (${pendingReceipts} تحويل)` : ""}
-                      </option>
-                    ))}
-                  </optgroup>
-                ) : null;
-              })}
-            </select>
-          </label>
-          <Button asChild variant="outline" size="sm" className="h-11 shrink-0 rounded-xl border-amber-300/30 bg-amber-400/10 px-3 text-amber-100 hover:bg-amber-400/20 hover:text-white">
-            <Link href="/admin/system-status"><Shield className="ms-1 h-4 w-4" />الصيانة</Link>
-          </Button>
+              <MoreHorizontal className="h-5 w-5" />
+              <span>المزيد</span>
+              {mobileMoreIsActive && <span className="absolute bottom-0 h-0.5 w-7 rounded-full bg-amber-300" />}
+            </button>
+          )}
         </div>
       </nav>
+
+      <Dialog open={mobileMoreOpen} onOpenChange={setMobileMoreOpen}>
+        <DialogContent className="max-h-[80dvh] overflow-y-auto rounded-3xl p-5 sm:max-w-md" dir="rtl">
+          <DialogHeader className="text-right">
+            <DialogTitle>كل أقسام الإدارة</DialogTitle>
+            <DialogDescription>اختر القسم الذي تريد فتحه.</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            {mobileMoreNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`flex min-h-24 flex-col items-start justify-between rounded-2xl border p-4 text-right transition-colors ${isActive ? "border-blue-300 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-slate-50"}`}
+                >
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${isActive ? "bg-blue-100" : "bg-slate-100"}`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="mt-3 text-sm font-bold">{item.label}</span>
+                </button>
+              );
+            })}
+            {canManageSystemStatus && (
+              <Link
+                href="/admin/system-status"
+                onClick={() => setMobileMoreOpen(false)}
+                className="flex min-h-24 flex-col items-start justify-between rounded-2xl border border-amber-200 bg-amber-50 p-4 text-right text-amber-900 transition-colors hover:bg-amber-100"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100">
+                  <Shield className="h-5 w-5" />
+                </span>
+                <span className="mt-3 text-sm font-bold">حالة النظام والصيانة</span>
+              </Link>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

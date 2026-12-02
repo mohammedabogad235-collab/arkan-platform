@@ -46,7 +46,7 @@ router.get("/system-status", async (_req, res): Promise<void> => {
 
 // POST /system-status (Admin only)
 router.post("/system-status", async (req, res): Promise<void> => {
-  if (!(await hasAdminPermission(req))) {
+  if (!(await hasAdminPermission(req, ["system-status"]))) {
     res.status(403).json({ error: "غير مصرح" });
     return;
   }

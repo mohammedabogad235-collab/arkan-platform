@@ -469,20 +469,20 @@ export default function MyOrders() {
       ) : (
         <div className="mx-auto mt-8 max-w-5xl space-y-8 sm:space-y-10">
           {[
-            { key: "waiting", statuses: ["pending", "payment_required"], label: "بانتظار المتابعة", dot: "bg-amber-500", badge: "text-amber-800 bg-amber-50 border-amber-200" },
-            { key: "in-progress", statuses: ["in_progress", "started", "processing"], label: "قيد التنفيذ", dot: "bg-blue-500", badge: "text-blue-800 bg-blue-50 border-blue-200" },
-            { key: "completed", statuses: ["completed"], label: "مكتملة", dot: "bg-emerald-500", badge: "text-emerald-800 bg-emerald-50 border-emerald-200" },
-            { key: "cancelled", statuses: ["cancelled"], label: "ملغاة", dot: "bg-red-500", badge: "text-red-800 bg-red-50 border-red-200" },
-          ].map(({ key, statuses, label: grpLabel, dot, badge }) => {
+            { key: "waiting", statuses: ["pending", "payment_required"], label: "بانتظار المتابعة", dot: "bg-amber-500", badge: "text-amber-800 bg-amber-50 border-amber-200", card: "border-amber-200/80", header: "from-amber-50 via-white to-orange-50/70", icon: "bg-amber-100 text-amber-700" },
+            { key: "in-progress", statuses: ["in_progress", "started", "processing"], label: "قيد التنفيذ", dot: "bg-blue-500", badge: "text-blue-800 bg-blue-50 border-blue-200", card: "border-blue-200/80", header: "from-blue-50 via-white to-cyan-50/70", icon: "bg-blue-100 text-blue-700" },
+            { key: "completed", statuses: ["completed"], label: "مشاريع مكتملة · سجل الطلبات السابقة", dot: "bg-emerald-500", badge: "text-emerald-800 bg-emerald-50 border-emerald-200", card: "border-emerald-200/80", header: "from-emerald-50 via-white to-teal-50/70", icon: "bg-emerald-100 text-emerald-700" },
+            { key: "cancelled", statuses: ["cancelled"], label: "طلبات ملغاة", dot: "bg-red-500", badge: "text-red-800 bg-red-50 border-red-200", card: "border-red-200/70", header: "from-red-50 via-white to-slate-50", icon: "bg-red-100 text-red-700" },
+          ].map(({ key, statuses, label: grpLabel, dot, badge, card, header, icon }) => {
             const groupOrders = safeOrders
               .filter((order) => statuses.includes(order.status))
               .sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
             if (groupOrders.length === 0) return null;
             return (
-              <section key={key} aria-label={`${grpLabel} (${groupOrders.length})`}>
-                <div className="mb-4 flex items-center gap-3">
+              <section key={key} aria-label={`${grpLabel} (${groupOrders.length})`} className="space-y-4">
+                <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white/80 px-4 py-3 shadow-sm">
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
-                  <h2 className="text-base font-bold text-slate-900">{grpLabel}</h2>
+                  <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">{grpLabel}</h2>
                   <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${badge}`}>{groupOrders.length}</span>
                   <div className="flex-1 h-px bg-border/60" />
                 </div>
@@ -506,27 +506,29 @@ export default function MyOrders() {
             const displayStatus = getDisplayStatus(order);
 
             return (
-              <Card key={order.id} className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm transition-shadow hover:shadow-md">
-                <CardHeader className="border-b bg-gradient-to-l from-blue-50/80 via-white to-slate-50 px-4 py-5 sm:px-6">
+              <Card key={order.id} className={`overflow-hidden rounded-2xl border shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg ${card}`}>
+                <CardHeader className={`border-b bg-gradient-to-l px-4 py-5 sm:px-6 ${header}`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-3 mb-2 flex-wrap">
-                        <CardTitle className="text-xl font-bold">{order.siteName}</CardTitle>
+                      <div className="mb-2 flex flex-wrap items-center gap-3">
+                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl shadow-sm ${icon}`}>
+                          {order.status === "completed" ? <CheckCircle2 className="h-5 w-5" /> : <PackageIcon className="h-5 w-5" />}
+                        </div>
+                        <CardTitle className="text-xl font-extrabold tracking-tight text-slate-900">{order.siteName}</CardTitle>
                         <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${displayStatus.color}`}>
                           {displayStatus.label}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-2.5 py-1">
                           <Hash className="w-3.5 h-3.5" />
                           <span className="font-mono font-medium text-foreground">#{String(order.id).padStart(5, "0")}</span>
                         </span>
-                        <span className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5">
                           <CalendarDays className="w-3.5 h-3.5" />
                           {format(new Date(order.createdAt), "dd MMMM yyyy", { locale: ar })}
                         </span>
-                        <span className="text-muted-foreground/60">|</span>
-                        <span>{order.siteType}</span>
+                        <span className="rounded-full bg-slate-900/5 px-2.5 py-1 text-xs font-semibold text-slate-600">{order.siteType}</span>
                       </div>
                     </div>
                     {canCancel && (
