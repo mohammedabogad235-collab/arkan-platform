@@ -51,7 +51,7 @@ export function ProtectedRoute({ children, adminOnly = false, clientOnly = false
   useEffect(() => {
     if (!isLoading) {
       if (!isAuthenticated) {
-        setLocation(adminOnly ? "/admin/login" : "/login");
+        setLocation("/login");
       } else if (isForbiddenRole) {
         setLocation(isAdminOrSub ? "/admin" : isClient ? "/account" : "/");
       }

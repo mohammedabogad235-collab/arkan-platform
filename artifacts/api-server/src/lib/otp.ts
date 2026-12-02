@@ -1,13 +1,8 @@
-import { randomInt } from "node:crypto";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { and, eq, lt } from "drizzle-orm";
+import { authOtpsTable, db } from "@workspace/db";
 
-export type OtpPurpose = "signup_verification" | "password_reset";
-
-type OtpEntry = {
-  otp: string;
-  expiresAt: number;
-  attempts: number;
-  createdAt: number;
-};
+export type OtpPurpose = "signup_verification" | "password_reset" | "admin_login";
 
 type OtpValidationResult =
   | { ok: true }
@@ -19,10 +14,27 @@ type OtpValidationResult =
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
-const otpStore = new Map<string, OtpEntry>();
 
-function createKey(email: string, purpose: OtpPurpose): string {
-  return `${purpose}:${normalizeEmail(email)}`;
+function getOtpHashSecret(): string {
+  const secret = process.env.OTP_HASH_SECRET?.trim()
+    || process.env.SESSION_SECRET?.trim()
+    || (process.env.NODE_ENV === "production" ? "" : "development-only-session-secret");
+  if (!secret || secret.length < 32) {
+    throw new Error("OTP_HASH_SECRET or a SESSION_SECRET of at least 32 characters is required");
+  }
+  return secret;
+}
+
+function createOtpHash(email: string, purpose: OtpPurpose, otp: string): string {
+  return createHmac("sha256", getOtpHashSecret())
+    .update(`${normalizeEmail(email)}\0${purpose}\0${otp.trim()}`)
+    .digest("hex");
+}
+
+function isMatchingOtp(storedHash: string, expectedHash: string): boolean {
+  const stored = Buffer.from(storedHash, "hex");
+  const expected = Buffer.from(expectedHash, "hex");
+  return stored.length === expected.length && timingSafeEqual(stored, expected);
 }
 
 export function normalizeEmail(email: string): string {
@@ -33,69 +45,82 @@ export function generateOtp(): string {
   return randomInt(100000, 1_000_000).toString();
 }
 
-export function issueOtp(email: string, purpose: OtpPurpose, ttlMs = OTP_TTL_MS) {
+export async function issueOtp(email: string, purpose: OtpPurpose, ttlMs = OTP_TTL_MS) {
+  const normalizedEmail = normalizeEmail(email);
   const otp = generateOtp();
-  const expiresAt = Date.now() + ttlMs;
+  const expiresAt = new Date(Date.now() + ttlMs);
 
-  otpStore.set(createKey(email, purpose), {
-    otp,
+  await db.delete(authOtpsTable).where(lt(authOtpsTable.expiresAt, new Date()));
+  await db.insert(authOtpsTable).values({
+    email: normalizedEmail,
+    purpose,
+    otpHash: createOtpHash(normalizedEmail, purpose, otp),
     expiresAt,
     attempts: 0,
-    createdAt: Date.now(),
+  }).onConflictDoUpdate({
+    target: [authOtpsTable.email, authOtpsTable.purpose],
+    set: {
+      otpHash: createOtpHash(normalizedEmail, purpose, otp),
+      expiresAt,
+      attempts: 0,
+      createdAt: new Date(),
+    },
   });
 
-  return { otp, expiresAt };
+  return { otp, expiresAt: expiresAt.getTime() };
 }
 
-export function invalidateOtp(email: string, purpose: OtpPurpose) {
-  otpStore.delete(createKey(email, purpose));
+export async function invalidateOtp(email: string, purpose: OtpPurpose): Promise<void> {
+  await db.delete(authOtpsTable).where(and(
+    eq(authOtpsTable.email, normalizeEmail(email)),
+    eq(authOtpsTable.purpose, purpose),
+  ));
 }
 
-export function getOtpState(email: string, purpose: OtpPurpose): OtpEntry | null {
-  const entry = otpStore.get(createKey(email, purpose));
-  if (!entry) return null;
+export async function validateOtp(
+  email: string,
+  purpose: OtpPurpose,
+  providedOtp: string,
+): Promise<OtpValidationResult> {
+  const normalizedEmail = normalizeEmail(email);
+  const now = new Date();
 
-  if (Date.now() > entry.expiresAt) {
-    otpStore.delete(createKey(email, purpose));
-    return null;
-  }
-
-  return entry;
-}
-
-export function validateOtp(email: string, purpose: OtpPurpose, providedOtp: string): OtpValidationResult {
-  const key = createKey(email, purpose);
-  const entry = otpStore.get(key);
-
-  if (!entry) {
-    return { ok: false, reason: "missing" };
-  }
-
-  if (Date.now() > entry.expiresAt) {
-    otpStore.delete(key);
-    return { ok: false, reason: "expired" };
-  }
-
-  if (entry.otp !== providedOtp.trim()) {
-    const attempts = entry.attempts + 1;
-
-    if (attempts >= MAX_OTP_ATTEMPTS) {
-      otpStore.delete(key);
-      return { ok: false, reason: "too_many_attempts" };
+  return db.transaction(async (tx) => {
+    const [entry] = await tx.select().from(authOtpsTable)
+      .where(and(
+        eq(authOtpsTable.email, normalizedEmail),
+        eq(authOtpsTable.purpose, purpose),
+      ))
+      .for("update");
+    if (!entry) {
+      return { ok: false, reason: "missing" };
     }
 
-    otpStore.set(key, {
-      ...entry,
-      attempts,
-    });
+    if (entry.expiresAt <= now) {
+      await tx.delete(authOtpsTable).where(eq(authOtpsTable.id, entry.id));
+      return { ok: false, reason: "expired" };
+    }
 
-    return {
-      ok: false,
-      reason: "invalid",
-      remainingAttempts: MAX_OTP_ATTEMPTS - attempts,
-    };
-  }
+    const normalizedOtp = typeof providedOtp === "string" ? providedOtp.trim() : "";
+    if (!/^\d{6}$/.test(normalizedOtp) ||
+      !isMatchingOtp(entry.otpHash, createOtpHash(normalizedEmail, purpose, normalizedOtp))) {
+      const attempts = entry.attempts + 1;
+      if (attempts >= MAX_OTP_ATTEMPTS) {
+        await tx.delete(authOtpsTable).where(eq(authOtpsTable.id, entry.id));
+        return { ok: false, reason: "too_many_attempts" };
+      }
 
-  otpStore.delete(key);
-  return { ok: true };
+      await tx.update(authOtpsTable)
+        .set({ attempts })
+        .where(eq(authOtpsTable.id, entry.id));
+      return {
+        ok: false,
+        reason: "invalid",
+        remainingAttempts: MAX_OTP_ATTEMPTS - attempts,
+      };
+    }
+
+    await tx.delete(authOtpsTable).where(eq(authOtpsTable.id, entry.id));
+    return { ok: true };
+  });
 }

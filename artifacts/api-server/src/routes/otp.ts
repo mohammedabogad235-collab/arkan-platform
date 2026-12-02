@@ -6,11 +6,16 @@ import { sendResetPasswordOtpEmail } from "../lib/mailer";
 import { ApiError, asyncHandler } from "../lib/http";
 import { invalidateOtp, issueOtp, normalizeEmail, validateOtp } from "../lib/otp";
 import { logger } from "../lib/logger";
+import { createRateLimiter } from "../lib/rate-limit";
 
 const router: IRouter = Router();
 
 // POST /auth/send-otp  — send OTP to email
-router.post("/auth/send-otp", asyncHandler(async (req, res): Promise<void> => {
+router.post("/auth/send-otp", createRateLimiter({
+  scope: "auth-password-reset-send",
+  limit: 3,
+  windowMs: 15 * 60 * 1000,
+}), asyncHandler(async (req, res): Promise<void> => {
   const { email } = req.body as { email?: string };
 
   if (!email || typeof email !== "string") {
@@ -20,28 +25,40 @@ router.post("/auth/send-otp", asyncHandler(async (req, res): Promise<void> => {
   const trimmed = normalizeEmail(email);
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, trimmed));
   if (user?.isActive) {
-    const { otp } = issueOtp(trimmed, "password_reset");
+    const { otp } = await issueOtp(trimmed, "password_reset");
     try {
       await sendResetPasswordOtpEmail(trimmed, otp, user.fullName);
     } catch (error) {
       logger.error({ err: error, userId: user.id }, "Password reset OTP delivery failed");
-      invalidateOtp(trimmed, "password_reset");
+      await invalidateOtp(trimmed, "password_reset");
     }
   }
   res.json({ message: "إذا كان البريد مرتبطاً بحساب نشط، فسيصلك رمز التحقق.", otpSent: true });
 }));
 
 // POST /auth/verify-otp  — verify OTP and reset password
-router.post("/auth/verify-otp", asyncHandler(async (req, res): Promise<void> => {
+router.post("/auth/verify-otp", createRateLimiter({
+  scope: "auth-password-reset-verify",
+  limit: 10,
+  windowMs: 15 * 60 * 1000,
+}), asyncHandler(async (req, res): Promise<void> => {
   const { email, otp, newPassword } = req.body as { email?: string; otp?: string; newPassword?: string };
 
-  if (!email || !otp || !newPassword) {
+  if (
+    typeof email !== "string" ||
+    typeof otp !== "string" ||
+    typeof newPassword !== "string" ||
+    !email.trim() ||
+    !otp.trim() ||
+    newPassword.length < 6 ||
+    newPassword.length > 1024
+  ) {
     res.status(400).json({ error: "البريد والرمز وكلمة المرور الجديدة مطلوبة" });
     return;
   }
 
   const trimmed = normalizeEmail(email);
-  const validation = validateOtp(trimmed, "password_reset", otp);
+  const validation = await validateOtp(trimmed, "password_reset", otp);
 
   if (!validation.ok) {
     if (validation.reason === "missing" || validation.reason === "expired") {
@@ -61,11 +78,6 @@ router.post("/auth/verify-otp", asyncHandler(async (req, res): Promise<void> => 
     return;
   }
 
-  if (newPassword.length < 6) {
-    res.status(400).json({ error: "كلمة المرور يجب أن تكون 6 أحرف على الأقل" });
-    return;
-  }
-
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, trimmed));
   if (!user?.isActive) {
     res.status(400).json({ error: "تعذر إعادة تعيين كلمة المرور لهذا الحساب" });
@@ -73,7 +85,7 @@ router.post("/auth/verify-otp", asyncHandler(async (req, res): Promise<void> => 
   }
 
   await db.update(usersTable)
-    .set({ passwordHash: hashPassword(newPassword) })
+    .set({ passwordHash: await hashPassword(newPassword) })
     .where(eq(usersTable.id, user.id));
 
   res.json({ message: "تم إعادة تعيين كلمة المرور بنجاح" });

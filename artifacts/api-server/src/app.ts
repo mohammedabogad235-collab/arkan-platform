@@ -13,6 +13,7 @@ import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const app: Express = express();
+app.disable("x-powered-by");
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const frontendDistPath = resolve(__dirname, "../../website-builder/dist");
@@ -66,11 +67,6 @@ const frontendPages: Record<string, { title: string; description: string; indexa
     title: "التحقق من الشهادات | أركان ويب",
     description: "تحقق من صحة الشهادات الصادرة عن أركان ويب باستخدام رقم الشهادة أو رمز QR.",
     indexable: true,
-  },
-  "/admin/login": {
-    title: "دخول الإدارة | أركان ويب",
-    description: "تسجيل دخول مسؤولي منصة أركان ويب.",
-    indexable: false,
   },
   "/admin/system-status": {
     title: "حالة النظام | أركان ويب",
@@ -171,6 +167,31 @@ logger.info(
 );
 
 app.set("trust proxy", 1);
+app.use((_req, res, next) => {
+  res.removeHeader("Server");
+  res.setHeader("Content-Security-Policy", [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https: wss:",
+    "frame-src 'self' https:",
+    "upgrade-insecure-requests",
+  ].join("; "));
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
 
 function normalizeOrigin(value: string): string {
   const url = new URL(value.trim());
@@ -221,6 +242,15 @@ app.use((req, res, next) => {
   const requestOrigin = req.get("Host")
     ? `${forwardedProtocol || (req.secure ? "https" : "http")}://${req.get("Host")}`
     : undefined;
+  if (process.env.NODE_ENV === "production" && !req.secure) {
+    const httpsOrigin = req.get("Host") ? `https://${req.get("Host")}` : "";
+    if (allowedOrigins.has(httpsOrigin)) {
+      res.redirect(308, `${httpsOrigin}${req.originalUrl}`);
+    } else {
+      res.status(400).json({ error: "حصلت مشكلة" });
+    }
+    return;
+  }
   if (
     origin &&
     !allowedOrigins.has(origin) &&
@@ -252,6 +282,13 @@ app.use(
 
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ extended: true, limit: "25mb" }));
+
+const securityTxtPath = resolve(frontendDistPath, ".well-known/security.txt");
+app.get("/.well-known/security.txt", (_req, res, next) => {
+  void readFile(securityTxtPath, "utf8")
+    .then((contents) => res.type("text/plain").send(contents))
+    .catch(next);
+});
 
 app.use(
   express.static(frontendDistPath, {
@@ -285,17 +322,14 @@ app.use(
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       maxAge: 30 * 24 * 60 * 60 * 1000,
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      sameSite: "lax",
     },
   })
 );
 
 app.use("/api", router);
 app.use("/api", (_req, res) => {
-  res.status(404).json({
-    error: "المسار المطلوب غير موجود",
-    code: "API_ROUTE_NOT_FOUND",
-  });
+  res.status(404).json({ error: "حصلت مشكلة" });
 });
 
 app.get("/health", (_req, res) => {
@@ -334,7 +368,6 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req: Request, res: Response, next: NextFunction
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   const statusCode = isApiError(err) ? err.statusCode : 500;
   const errorCode = isApiError(err) ? err.code : "INTERNAL_SERVER_ERROR";
-  const details = isApiError(err) ? err.details : undefined;
 
   logger.error(
     {
@@ -345,11 +378,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     "An unhandled error occurred",
   );
 
-  res.status(statusCode).json({
-    error: err.message || "حدث خطأ في السيرفر",
-    code: errorCode,
-    ...(details !== undefined ? { details } : {}),
-  });
+  res.status(statusCode).json({ error: "حصلت مشكلة" });
 });
 
 export default app;

@@ -132,7 +132,7 @@ router.post("/subadmins", asyncHandler(async (req, res): Promise<void> => {
 
   try {
     // استخدمنا Promise.resolve لتجنب مشاكل الـ Async في دالة التشفير
-    const hashedPassword = await Promise.resolve(hashPassword(password));
+    const hashedPassword = await hashPassword(password);
 
     const [newUser] = await db.insert(usersTable).values({
       fullName,
@@ -174,7 +174,7 @@ router.patch("/subadmins/:id", asyncHandler(async (req, res): Promise<void> => {
   if (Array.isArray(permissions)) updates.permissions = JSON.stringify(normalizePermissions(permissions));
   if (password) {
     if (password.length < 6) { res.status(400).json({ error: "كلمة المرور يجب أن تكون 6 أحرف على الأقل" }); return; }
-    updates.passwordHash = await Promise.resolve(hashPassword(password));
+    updates.passwordHash = await hashPassword(password);
   }
   if (fullName) updates.fullName = fullName;
   if (phone) updates.phone = phone;

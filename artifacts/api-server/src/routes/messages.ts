@@ -11,14 +11,22 @@ import { asyncHandler } from "../lib/http";
 
 const router: IRouter = Router();
 
-export function getSession(req: any): { userId?: number; role?: string } {
-  const sessionRole = req.session?.role || req.user?.role;
-  const sessionUserId = req.session?.userId || req.user?.id || req.user?.userId;
-  
-  return {
-    userId: sessionUserId as number | undefined,
-    role: sessionRole as string | undefined,
-  };
+export async function getSession(req: any): Promise<{ userId?: number; role?: string }> {
+  const rawUserId = req.session?.userId ?? req.user?.id ?? req.user?.userId;
+  const userId = typeof rawUserId === "number" ? rawUserId : Number(rawUserId);
+  if (!Number.isInteger(userId) || userId < 1) return {};
+
+  const [user] = await db.select({
+    role: usersTable.role,
+    isActive: usersTable.isActive,
+  }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+
+  if (!user?.isActive) return {};
+  if (
+    (user.role === "admin" || user.role === "subadmin") &&
+    req.session?.adminMfaVerified !== true
+  ) return {};
+  return { userId, role: user.role };
 }
 
 function parseStoredPermissions(value: unknown): string[] {
@@ -40,17 +48,18 @@ function parseStoredPermissions(value: unknown): string[] {
 }
 
 async function checkPermission(req: any, permission: "canViewMessages" | "canReplyMessages"): Promise<boolean> {
-  const { userId, role } = getSession(req);
+  const { userId, role } = await getSession(req);
   if (!userId) return false;
   if (role === "admin") return true; 
   if (role === "subadmin") {
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
-    const storedPermissions = parseStoredPermissions((user as any)?.permissions);
+    if (!user?.isActive || user.role !== "subadmin") return false;
+    const storedPermissions = parseStoredPermissions(user.permissions);
     const permissionAliases = permission === "canViewMessages"
       ? ["view_messages", "messages"]
       : ["reply_messages"];
 
-    return Boolean((user as any)?.[permission]) || permissionAliases.some((alias) => storedPermissions.includes(alias));
+    return Boolean(user[permission]) || permissionAliases.some((alias) => storedPermissions.includes(alias));
   }
   return false;
 }
@@ -81,7 +90,7 @@ router.get("/admin/chat-users", asyncHandler(async (req, res): Promise<void> => 
 }));
 
 router.get("/messages/unread-count", asyncHandler(async (req, res): Promise<void> => {
-  const { userId } = getSession(req);
+  const { userId } = await getSession(req);
   if (!userId) { res.json({ unreadCount: 0 }); return; }
 
   const count = await db.select({ id: messagesTable.id })
@@ -92,7 +101,7 @@ router.get("/messages/unread-count", asyncHandler(async (req, res): Promise<void
 }));
 
 router.get(["/messages", "/messages/:userId"], asyncHandler(async (req, res): Promise<void> => {
-  const { userId: sessionUserId, role } = getSession(req);
+  const { userId: sessionUserId, role } = await getSession(req);
   if (!sessionUserId) { res.status(401).json({ error: "غير مصرح" }); return; }
 
   let targetUserId = sessionUserId; 
@@ -140,7 +149,7 @@ router.get(["/messages", "/messages/:userId"], asyncHandler(async (req, res): Pr
 }));
 
 router.post("/messages", asyncHandler(async (req, res): Promise<void> => {
-  const { userId: senderId, role } = getSession(req);
+  const { userId: senderId, role } = await getSession(req);
   if (!senderId) { res.status(401).json({ error: "غير مصرح" }); return; }
 
   const { receiverId, content } = req.body;
@@ -195,7 +204,7 @@ router.post("/messages", asyncHandler(async (req, res): Promise<void> => {
 
 // تعديل رسالة (يسمح لصاحب الرسالة أو الأدمن/المشرف بالتعديل)
 router.patch("/messages/:id", asyncHandler(async (req, res): Promise<void> => {
-  const { userId, role } = getSession(req);
+  const { userId, role } = await getSession(req);
   if (!userId) { res.status(401).json({ error: "غير مصرح" }); return; }
   
   const msgId = parseInt(req.params.id as string, 10);
@@ -218,7 +227,7 @@ router.patch("/messages/:id", asyncHandler(async (req, res): Promise<void> => {
 
 // حذف رسالة (يسمح لصاحب الرسالة أو الأدمن/المشرف بالحذف)
 router.delete("/messages/:id", asyncHandler(async (req, res): Promise<void> => {
-  const { userId, role } = getSession(req);
+  const { userId, role } = await getSession(req);
   if (!userId) { res.status(401).json({ error: "غير مصرح" }); return; }
   
   const msgId = parseInt(req.params.id as string, 10);

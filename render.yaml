@@ -13,6 +13,8 @@ services:
         value: production
       - key: SESSION_SECRET
         generateValue: true
+      - key: OTP_HASH_SECRET
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: PUBLIC_APP_URL
@@ -35,3 +37,5 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: receipts
+      - key: SUPABASE_RECEIPTS_BUCKET
+        value: payment-receipts-private

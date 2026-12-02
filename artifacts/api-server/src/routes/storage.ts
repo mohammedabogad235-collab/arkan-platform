@@ -1,50 +1,68 @@
-import { Router, type IRouter, type Request } from "express";
-import multer, { type FileFilterCallback } from "multer";
+import { Router, type IRouter, type Request, type RequestHandler } from "express";
+import multer from "multer";
+import { fileTypeFromBuffer } from "file-type";
 import { getSession } from "./orders"; // Assuming getSession is exported from orders route
-import { uploadBufferToSupabase } from "../lib/supabase-storage";
+import { uploadReceiptBufferToSupabase } from "../lib/supabase-storage";
 import { logger } from "../lib/logger";
+import { asyncHandler, ApiError } from "../lib/http";
 
 const router: IRouter = Router();
 
-// Define a file filter to accept only images
-const imageFileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-  if (file.mimetype.startsWith("image/")) {
-    cb(null, true);
-  } else {
-    const error = new Error("الملف ليس صورة!");
-    cb(error);
-  }
-};
-
 const upload = multer({
   storage: multer.memoryStorage(),
-  fileFilter: imageFileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  limits: { fileSize: 10 * 1024 * 1024 },
 });
+const parseUpload: RequestHandler = (req, res, next) => {
+  upload.single("file")(req, res, (error) => {
+    if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+      res.status(413).json({ error: "حجم الملف يتجاوز الحد المسموح." });
+      return;
+    }
+    next(error);
+  });
+};
 
-router.post("/storage/upload", upload.single("file"), async (req: Request, res) => {
+const allowedFileTypes = new Map([
+  ["image/jpeg", { extension: "jpg", extensions: new Set(["jpg", "jpeg"]) }],
+  ["image/png", { extension: "png", extensions: new Set(["png"]) }],
+  ["image/webp", { extension: "webp", extensions: new Set(["webp"]) }],
+  ["application/pdf", { extension: "pdf", extensions: new Set(["pdf"]) }],
+]);
+
+router.post("/storage/upload", parseUpload, asyncHandler(async (req: Request, res): Promise<void> => {
   const { userId } = getSession(req);
   if (!userId) {
     res.status(401).json({ error: "غير مصرح" });
     return;
   }
 
-  // The 'file' property is added to 'req' by multer middleware.
   if (!req.file) {
     res.status(400).json({ error: "لم يتم إرفاق أي ملف." });
     return;
   }
 
-  try {
-    const { publicUrl } = await uploadBufferToSupabase(req.file, userId);
-    logger.info({ userId, url: publicUrl }, "File uploaded directly to Supabase");
-    res.status(201).json({ url: publicUrl });
-    return;
-  } catch (err: any) {
-    logger.error({ err, userId }, "Failed to upload file to Supabase");
-    res.status(500).json({ error: "فشل رفع الملف إلى الخادم." });
-    return;
+  const filenameExtension = req.file.originalname.split(".").pop()?.toLowerCase();
+  const detectedType = await fileTypeFromBuffer(req.file.buffer);
+  const fileType = detectedType ? allowedFileTypes.get(detectedType.mime) : undefined;
+  if (
+    !detectedType ||
+    !fileType ||
+    !filenameExtension ||
+    !fileType.extensions.has(filenameExtension)
+  ) {
+    throw new ApiError(415, "نوع الملف غير مدعوم أو امتداده لا يطابق محتواه", {
+      code: "UNSUPPORTED_UPLOAD_TYPE",
+    });
   }
-});
+
+  const receipt = await uploadReceiptBufferToSupabase(
+    req.file.buffer,
+    userId,
+    detectedType.mime,
+    fileType.extension,
+  );
+  logger.info({ userId }, "Private receipt uploaded");
+  res.status(201).json({ url: receipt.signedUrl, path: receipt.path, expiresAt: receipt.expiresAt });
+}));
 
 export default router;

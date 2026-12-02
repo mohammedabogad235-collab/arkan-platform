@@ -10,6 +10,8 @@ out-tsc
 
 # dependencies
 node_modules
+.npm-cache/
+.pnpm-store/
 
 # environment files
 .env
@@ -44,6 +46,9 @@ npm-debug.log
 yarn-error.log
 testem.log
 /typings
+.tmp/
+.agents/
+package-lock.json
 
 # System Files
 .DS_Store

@@ -84,7 +84,7 @@ router.patch("/admin/change-password", async (req, res): Promise<void> => {
   }
 
   const [user] = await db.update(usersTable)
-    .set({ passwordHash: hashPassword(newPassword) })
+    .set({ passwordHash: await hashPassword(newPassword) })
     .where(eq(usersTable.id, userId))
     .returning();
   if (!user) { res.status(404).json({ error: "المستخدم غير موجود" }); return; }
@@ -109,7 +109,7 @@ router.post("/admin/create-admin", async (req, res): Promise<void> => {
   if (existing) { res.status(409).json({ error: "اسم المستخدم مستخدم بالفعل" }); return; }
 
   const [newUser] = await db.insert(usersTable)
-    .values({ fullName, phone, email, username, passwordHash: hashPassword(password), role: "admin", isVerified: true })
+    .values({ fullName, phone, email, username, passwordHash: await hashPassword(password), role: "admin", isVerified: true })
     .returning();
   res.status(201).json(sanitizeUser(newUser));
 });

@@ -1,11 +1,11 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { db, siteSettingsTable } from "@workspace/db";
 import { ApiError, getErrorMessage } from "./http";
 import { logger } from "./logger";
 import QRCode from "qrcode";
 
 type MailTransportInfo = {
-  transporter: nodemailer.Transporter;
+  transporter: Transporter;
   fromEmail: string;
 };
 
@@ -36,7 +36,7 @@ function safeName(name?: string): string {
   return trimmed || "عميلنا العزيز";
 }
 
-function closeTransporter(transporter: nodemailer.Transporter) {
+function closeTransporter(transporter: Transporter) {
   if ("close" in transporter && typeof transporter.close === "function") {
     transporter.close();
   }
@@ -407,6 +407,26 @@ export async function sendResetPasswordOtpEmail(to: string, otp: string, name?: 
 
   const html = createBaseEmail({ title, preheader: `رمز إعادة تعيين كلمة المرور: ${otp}`, brandLine: "أركان | الأمان والخصوصية", content, accent: "#f59e0b", background: "#f8fafc" });
   await sendEmail({ to, subject: "رمز إعادة تعيين كلمة المرور - أركان", html });
+}
+
+export async function sendAdminLoginOtpEmail(to: string, otp: string, name?: string) {
+  const title = "رمز التحقق لتسجيل دخول الإدارة";
+  const content = createOtpContent({
+    greeting: `أهلاً بك يا ${safeName(name)}،`,
+    intro: "استخدم الرمز التالي لإكمال تسجيل دخولك إلى لوحة الإدارة.",
+    otp,
+    helperText: "ينتهي الرمز خلال 5 دقائق. لا تشاركه مع أي شخص.",
+    footerNote: "إذا لم تطلب تسجيل الدخول، غيّر كلمة مرورك فوراً.",
+  });
+  const html = createBaseEmail({
+    title,
+    preheader: `رمز تسجيل دخول الإدارة: ${otp}`,
+    brandLine: "أركان-ويب | حماية الحساب",
+    content,
+    accent: "#dc2626",
+    background: "#f8fafc",
+  });
+  await sendEmail({ to, subject: "رمز التحقق لتسجيل دخول الإدارة - أركان", html });
 }
 
 function currencyLabel(currency: string): string { return currency === "SAR" ? "ر.س" : "ج.م"; }

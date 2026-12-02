@@ -1,189 +1,77 @@
-# Deployment Guide - Separated Frontend & Backend
+# Deployment Guide
 
-This project has been restructured from a monolith to a separated architecture with independent frontend and backend deployments.
+Arkan Platform is deployed as one full-stack service on Render. The Express API serves the built React/Vite frontend and applies checked-in PostgreSQL migrations at startup.
 
-## Architecture Overview
+## Render service
 
-- **Frontend**: React/Vite application hosted on Firebase Hosting
-- **Backend**: Node/Express REST API hosted on Render (or similar platform)
-- **Database**: PostgreSQL (Supabase)
+The repository's `render.yaml` is the source of truth for the service:
 
-## Project Structure
+- Runtime: Node.js
+- Build: Corepack enables pnpm 11.24.0, installs from `pnpm-lock.yaml`, then builds the frontend and API.
+- Start: `pnpm start`
+- Health check: `/api/healthz`
+- Custom domain: `arkan.fs.kg`
+- Database: external PostgreSQL (the current deployment uses Supabase PostgreSQL).
 
-```
-Web-Creation-Hub/
-├── artifacts/
-│   ├── website-builder/     # Frontend (React/Vite)
-│   │   ├── .env.example     # Frontend environment variables
-│   │   └── src/
-│   │       └── main.tsx     # API base URL configuration
-│   └── api-server/          # Backend (Node/Express)
-│       ├── .env.example     # Backend environment variables
-│       ├── src/
-│       │   ├── app.ts       # Express app with CORS
-│       │   └── index.ts     # Server entry point
-│       └── dist/            # Build output
-└── DEPLOYMENT.md            # This file
-```
+Use the Render Blueprint or keep the dashboard settings aligned with `render.yaml`. Do not deploy the frontend to Firebase separately; the API serves `artifacts/website-builder/dist` on the same origin.
 
-## Frontend Deployment (Firebase Hosting)
+## Required environment settings
 
-### Prerequisites
-- Firebase CLI installed: `npm install -g firebase-tools`
-- Firebase project created
+Configure these in Render's environment settings. Never commit actual values:
 
-### Build Steps
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `SESSION_SECRET` | At least 32 random characters; the session cookie is Secure, HttpOnly, and SameSite=Lax |
+| `OTP_HASH_SECRET` | Recommended independent random secret for OTP HMACs; if absent, OTPs use `SESSION_SECRET` |
+| `PUBLIC_APP_URL`, `FRONTEND_URL`, `ALLOWED_ORIGINS` | Exact public origins; do not use `*` |
+| `EMAIL_USER`, `EMAIL_PASS`, `SMTP_HOST`, `SMTP_PORT` | Signup, password reset, and admin MFA email delivery |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Server-side Supabase Storage access; never expose the service role key to Vite |
+| `SUPABASE_STORAGE_BUCKET` | Existing certificate/image bucket; preserve its current visibility as required by public certificate links |
+| `SUPABASE_RECEIPTS_BUCKET` | Dedicated private bucket for payment files; default name is `payment-receipts-private` |
 
-1. **Set environment variables:**
-   ```bash
-   cd artifacts/website-builder
-   cp .env.example .env
-   ```
-   
-   Edit `.env` and set your backend API URL:
-   ```
-   VITE_API_URL=https://your-backend-api.com
-   ```
+Set `NODE_ENV=production` and configure the Node version required by `render.yaml`. Production startup rejects a missing or short `SESSION_SECRET`.
 
-   For a same-origin deployment where the website and API share one host, set `VITE_API_URL=/api` instead. This value is embedded in the frontend at build time.
+### Supabase Storage setup
 
-2. **Build the frontend:**
-   ```bash
-   pnpm run build
-   ```
+Create `payment-receipts-private` in Supabase Storage and ensure it is a **private** bucket before enabling receipt uploads. The server verifies privacy and changes a public bucket to private before uploading. Receipt uploads are checked by file signature, limited to 10 MB, renamed to random names, and returned with a signed URL valid for 60 seconds. Certificate assets continue to use the existing certificate bucket and public URLs.
 
-3. **Deploy to Firebase:**
-   ```bash
-   firebase login
-   firebase init hosting
-   firebase deploy
-   ```
+The mail provider must be configured and deliverable for administrators to complete the mandatory email-based second factor.
 
-### Firebase Configuration
+## Database migrations and backups
 
-The website builder outputs static files to `artifacts/website-builder/dist`. Configure the Firebase Hosting public directory to this `dist` directory and add SPA rewrites if you deploy the frontend separately. No Firebase hosting configuration file is currently present in the repository.
+The API applies the checked-in Drizzle migrations on startup. Never run `drizzle-kit push --force` as a production deployment step. Back up the production database before deploying schema changes and verify migration output in Render logs.
 
-## Backend & Full-Stack Deployment (Render Web Service)
+Configure daily automated PostgreSQL backups with an offsite copy through the database provider, and periodically test a restore into a separate database. These provider-level schedules and restore drills cannot be configured from this repository.
 
-### Prerequisites
-- Render account
-- PostgreSQL database (Supabase recommended)
+## Domain, HTTPS, and security headers
 
-### Render Service Settings
+Render terminates TLS for `arkan.fs.kg`; verify the custom domain and certificate in the Render dashboard. The application adds HSTS, CSP, clickjacking protections, and the requested browser security headers. If additional subdomains are later introduced, verify that each supports HTTPS before retaining `includeSubDomains`.
 
-When creating a **Web Service** on Render:
+The CORS allowlist must contain only exact trusted origins. The service uses cookie credentials and must never combine them with a wildcard origin.
 
-1. **Environment**: `Node`
-2. **Build Command**:
-   ```bash
-   pnpm install --frozen-lockfile && pnpm run build
-   ```
-3. **Start Command**:
-   ```bash
-   node artifacts/api-server/dist/index.mjs
-   ```
-4. **Environment Variables**:
-   ```env
-   NODE_ENV=production
-   PORT=10000
-   DATABASE_URL=postgresql://postgres:[PASSWORD]@[HOST]:5432/postgres
-   SESSION_SECRET=<at-least-32-random-characters>
-   PUBLIC_APP_URL=https://arkan.fs.kg
-   FRONTEND_URL=https://arkan.fs.kg
-   ALLOWED_ORIGINS=https://arkan.fs.kg
-   ```
+## Email DNS and operations
 
-   `ALLOWED_ORIGINS` is a comma-separated list of exact frontend origins (scheme and hostname, without paths). Add every production frontend domain here. The backend also allows `PUBLIC_APP_URL` and `FRONTEND_URL`. In production the server refuses to start if `SESSION_SECRET` is missing or shorter than 32 characters; generate a unique random value and keep it only in the hosting provider's secret settings. Configure `NODE_VERSION=24` in Render.
+Configure SPF and DKIM records from the selected email provider and publish DMARC with `p=none` first; monitor reports, then progress to `quarantine` and `reject` after confirming legitimate senders. These DNS records must be added at the domain's DNS provider.
 
-   **Render's build command must not run `pnpm run db:push` or `drizzle-kit push --force`.** The API applies checked-in Drizzle migrations during startup.
+Configure Render/database-provider alerts for service outages and database health. Add an alert/notification for successful admin sign-ins in the operational monitoring provider if required.
 
-   The Render Blueprint registers `arkan.fs.kg` as the service's custom domain. DNS records are configured with the DNS provider, not uploaded to Render. For this domain, Render requests a `CNAME` with hostname `arkan` and target `arkan-platform.onrender.com`; add it in the parent `fs.kg` DNS zone and remove conflicting `A`/`AAAA` records for `arkan`. The provided DNS export is for the child zone `arkan.fs.kg`, so do not add a hostname `arkan` there (that would create `arkan.arkan.fs.kg`). Then verify `arkan.fs.kg` in the service's Render Dashboard under **Settings → Custom Domains** and wait for TLS provisioning.
+The `security.txt` file is served from `/.well-known/security.txt`. Ensure `security@arkan.fs.kg` is a monitored contact address before publishing.
 
-### How Full-Stack Single Deployment Works
-- `pnpm run build` compiles both the React frontend (Vite + Tailwind CSS v4) into `artifacts/website-builder/dist` and the Express backend into `artifacts/api-server/dist`.
-- `pnpm run start` launches the Express backend which serves all API endpoints on `/api/*` and static frontend assets + single-page app fallback for all other routes.
-- `pnpm run start:standalone` is retained as a compatibility alias for the same secure API server. The legacy `server.js` entry point is disabled because it used a hard-coded administrator password.
-- The root `pnpm run db:push` is a non-forced, development-only schema tool; it can still prompt for data-loss choices and must not be used as a production deployment step.
+## Local development
 
-### Certificate serial-number constraint
-
-The production startup migration checks for duplicate serial numbers before adding the unique index. It never truncates, edits, or deletes certificate rows. If duplicates exist, the migration stops with an explicit error and preserves all rows; do not bypass it with `--force`.
-
-Before deploying this migration, take a database backup and run this read-only check against the intended staging/production database:
-
-```sql
-SELECT serial_number, COUNT(*) AS duplicate_count
-FROM public.certificate_issues
-GROUP BY serial_number
-HAVING COUNT(*) > 1;
-
-SELECT COUNT(*) AS null_serial_count
-FROM public.certificate_issues
-WHERE serial_number IS NULL;
-```
-
-If duplicates or null serials are found, stop deployment and resolve them with the certificate owner using a verified backup and an explicit mapping for old serials/QR verification. Never truncate the table or automatically rewrite serial numbers.
-
-## Local Development
-
-### Frontend
-```bash
-cd artifacts/website-builder
-cp .env.example .env
-# Edit .env to set VITE_API_URL=/api for same-origin development or the API origin for a separate backend.
-pnpm run dev
-```
-
-### Backend
-```bash
-cd artifacts/api-server
-cp .env.example .env
-# Edit .env with your database URL
+```sh
+pnpm install --frozen-lockfile
 pnpm run build
-pnpm run start
+pnpm start
 ```
 
-## Files Modified/Created
+Use local environment files for database, email, and Supabase settings. `.env` files are ignored by Git; do not place secrets in frontend variables because Vite embeds them in the browser bundle.
 
-### Runtime paths
-- API: `artifacts/api-server/src/app.ts` and `artifacts/api-server/src/index.ts`
-- Website: `artifacts/website-builder/src` (Vite output: `artifacts/website-builder/dist`)
-- Database schema and migrations: `lib/db/src/schema` and `lib/db/drizzle`
-- API URL configuration: `VITE_API_URL` in the frontend build environment
+## Manual security actions
 
-## Important Notes
-
-1. **Session Management**: The backend uses session-based authentication with PostgreSQL session store. Ensure your database is accessible from your hosting platform.
-
-2. **CORS**: Set `ALLOWED_ORIGINS` to the exact frontend domains that need cookie-based API access. Do not use `*`.
-
-3. **Environment Variables**: Never commit `.env` files or real credentials. Use the provided `.env.example` files as templates and configure secrets only in the hosting provider.
-
-4. **Credential rotation**: If a real database, SMTP, session, Supabase, or Firebase credential was ever committed or shared, replace it at its provider immediately, update the deployment secret, and redeploy. Removing a credential from an example file does not invalidate the old credential.
-
-5. **Database**: The backend expects a PostgreSQL database. Supabase is recommended for easy setup.
-
-6. **Build Outputs**:
-   - Frontend builds to `artifacts/website-builder/dist`
-   - Backend builds to `artifacts/api-server/dist`
-
-## Troubleshooting
-
-### Frontend Build Errors
-- Ensure all optional dependencies are installed: `pnpm install`
-- Check that `VITE_API_URL` is set in `.env`
-
-### Backend CORS Errors
-- Verify `ALLOWED_ORIGINS` includes your frontend domain
-- Check that credentials are enabled in CORS configuration
-
-### Database Connection Issues
-- Verify `DATABASE_URL` is correct and accessible
-- Ensure PostgreSQL is accepting connections from your hosting platform
-
-## Support
-
-For issues related to:
-- **Firebase**: https://firebase.google.com/support
-- **Render**: https://render.com/docs
-- **Supabase**: https://supabase.com/docs
+- Rotate any credential that has ever been exposed, including database, SMTP, session, and Supabase service-role credentials; update Render and redeploy. Removing a file does not erase Git history.
+- Enable and verify provider-side daily offsite backups and a restore test.
+- Publish and gradually enforce SPF, DKIM, and DMARC.
+- Confirm the private Supabase bucket and monitored `security.txt` contact.
+- Configure WAF, admin-login alerts, and downtime alerts at the hosting/provider layer.
