@@ -45,7 +45,7 @@ function sanitizeUser(user: typeof usersTable.$inferSelect) {
   };
 }
 
-async function registerFailedLogin(userId: number): Promise<boolean> {
+async function registerFailedLogin(userId: number): Promise<{ locked: boolean; remainingAttempts: number }> {
   const [settings] = await db.select({
     loginLockoutAttempts: siteSettingsTable.loginLockoutAttempts,
   }).from(siteSettingsTable).limit(1);
@@ -60,15 +60,29 @@ async function registerFailedLogin(userId: number): Promise<boolean> {
       END`,
     })
     .where(and(eq(usersTable.id, userId), isNull(usersTable.loginLockedAt)))
-    .returning({ loginLockedAt: usersTable.loginLockedAt });
+    .returning({
+      loginLockedAt: usersTable.loginLockedAt,
+      failedLoginAttempts: usersTable.failedLoginAttempts,
+    });
 
-  if (updatedUser) return updatedUser.loginLockedAt !== null;
+  if (updatedUser) {
+    return {
+      locked: updatedUser.loginLockedAt !== null,
+      remainingAttempts: Math.max(0, attemptLimit - updatedUser.failedLoginAttempts),
+    };
+  }
 
-  const [currentUser] = await db.select({ loginLockedAt: usersTable.loginLockedAt })
+  const [currentUser] = await db.select({
+    loginLockedAt: usersTable.loginLockedAt,
+    failedLoginAttempts: usersTable.failedLoginAttempts,
+  })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
-  return Boolean(currentUser?.loginLockedAt);
+  return {
+    locked: Boolean(currentUser?.loginLockedAt),
+    remainingAttempts: Math.max(0, attemptLimit - (currentUser?.failedLoginAttempts ?? attemptLimit)),
+  };
 }
 
 // POST /auth/register — create account (unverified), send OTP
@@ -288,17 +302,21 @@ router.post("/auth/login", createRateLimiter({
   }
 
   if (user.loginLockedAt) {
-    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true, remainingAttempts: 0 });
     return;
   }
 
   const passwordVerification = await verifyPassword(password, user.passwordHash);
   if (!passwordVerification.valid) {
-    if (await registerFailedLogin(user.id)) {
-      res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    const attemptState = await registerFailedLogin(user.id);
+    if (attemptState.locked) {
+      res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true, remainingAttempts: 0 });
       return;
     }
-    res.status(401).json({ error: "بيانات الدخول غير صحيحة" });
+    res.status(401).json({
+      error: "بيانات الدخول غير صحيحة",
+      remainingAttempts: attemptState.remainingAttempts,
+    });
     return;
   }
 
@@ -323,7 +341,7 @@ router.post("/auth/login", createRateLimiter({
     .where(and(eq(usersTable.id, user.id), isNull(usersTable.loginLockedAt)))
     .returning({ id: usersTable.id });
   if (!unlockedUser) {
-    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true, remainingAttempts: 0 });
     return;
   }
 
@@ -395,7 +413,7 @@ router.post("/auth/verify-admin-otp", createRateLimiter({
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, normalizedEmail));
   if (user?.loginLockedAt) {
-    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true, remainingAttempts: 0 });
     return;
   }
   if (!user?.isActive || !user.isVerified || (user.role !== "admin" && user.role !== "subadmin")) {

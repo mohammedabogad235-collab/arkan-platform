@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
+import { AlertTriangle, Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { getApiErrorData, getApiErrorStatus } from "@/lib/api-error";
 import { apiFetchJson } from "@/lib/api-fetch";
@@ -67,6 +67,7 @@ export default function Login() {
   const [mfaRememberMe, setMfaRememberMe] = useState(false);
   const [mfaSubmitting, setMfaSubmitting] = useState(false);
   const [accountLocked, setAccountLocked] = useState(false);
+  const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
   const whatsappNumber = (siteSettings?.whatsapp ?? "").replace(/\D/g, "");
   const whatsappUrl = whatsappNumber.length >= 8 ? `https://wa.me/${whatsappNumber}` : null;
 
@@ -120,6 +121,7 @@ export default function Login() {
   function onSubmit(values: z.infer<typeof loginSchema>) {
     const loginPayload = { identifier: values.identifier, password: values.password, rememberMe: Boolean(values.rememberMe) };
     setAccountLocked(false);
+    setRemainingAttempts(null);
 
     login.mutate(
       { data: loginPayload },
@@ -157,6 +159,7 @@ export default function Login() {
 
           if (errData?.accountLocked) {
             setAccountLocked(true);
+            setRemainingAttempts(0);
             toast({
               variant: "destructive",
               title: "الحساب مقفل",
@@ -172,10 +175,15 @@ export default function Login() {
           }
 
           if (status === 401) {
+            if (typeof errData?.remainingAttempts === "number") {
+              setRemainingAttempts(errData.remainingAttempts);
+            }
             toast({
               variant: "destructive",
               title: "بيانات الدخول غير صحيحة",
-              description: errData?.error || "تحقق من كلمة المرور وحاول مجدداً",
+              description: typeof errData?.remainingAttempts === "number"
+                ? `بيانات الدخول غير صحيحة. باقي لك ${errData.remainingAttempts} محاولات قبل قفل الحساب.`
+                : errData?.error || "تحقق من كلمة المرور وحاول مجدداً",
             });
             return;
           }
@@ -214,6 +222,7 @@ export default function Login() {
       if (errData?.accountLocked) {
         setPendingMfaEmail(null);
         setAccountLocked(true);
+        setRemainingAttempts(0);
       }
       toast({
         variant: "destructive",
@@ -391,6 +400,13 @@ export default function Login() {
                       </a>
                     )}
                   </div>
+                </div>
+              )}
+
+              {remainingAttempts !== null && remainingAttempts > 0 && !accountLocked && (
+                <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                  <p className="text-sm font-medium">باقي لك {remainingAttempts} محاولات قبل قفل الحساب.</p>
                 </div>
               )}
 
