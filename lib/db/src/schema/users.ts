@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -13,6 +13,8 @@ export const usersTable = pgTable("users", {
   permissions: text("permissions"),
   isActive: boolean("is_active").notNull().default(true),
   isVerified: boolean("is_verified").notNull().default(true),
+  failedLoginAttempts: integer("failed_login_attempts").notNull().default(0),
+  loginLockedAt: timestamp("login_locked_at", { withTimezone: true }),
   // ✅ توكن جهاز المستخدم لإشعارات FCM (Push Notifications)
   fcmToken: text("fcm_token"),
   

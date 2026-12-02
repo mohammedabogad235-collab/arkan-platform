@@ -57,6 +57,13 @@
       "when": 1796226468528,
       "tag": "0007_auth_otp_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796239088000,
+      "tag": "0008_login_lockout",
+      "breakpoints": true
     }
   ]
 }

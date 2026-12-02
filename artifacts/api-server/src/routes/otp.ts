@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
 import { hashPassword } from "../lib/crypto";
 import { sendResetPasswordOtpEmail } from "../lib/mailer";
@@ -7,6 +7,7 @@ import { ApiError, asyncHandler } from "../lib/http";
 import { invalidateOtp, issueOtp, normalizeEmail, validateOtp } from "../lib/otp";
 import { logger } from "../lib/logger";
 import { createRateLimiter } from "../lib/rate-limit";
+import { LOGIN_LOCKED_MESSAGE } from "../lib/auth-messages";
 
 const router: IRouter = Router();
 
@@ -24,6 +25,10 @@ router.post("/auth/send-otp", createRateLimiter({
 
   const trimmed = normalizeEmail(email);
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, trimmed));
+  if (user?.loginLockedAt) {
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    return;
+  }
   if (user?.isActive) {
     const { otp } = await issueOtp(trimmed, "password_reset");
     try {
@@ -58,6 +63,12 @@ router.post("/auth/verify-otp", createRateLimiter({
   }
 
   const trimmed = normalizeEmail(email);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, trimmed));
+  if (user?.loginLockedAt) {
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    return;
+  }
+
   const validation = await validateOtp(trimmed, "password_reset", otp);
 
   if (!validation.ok) {
@@ -78,15 +89,27 @@ router.post("/auth/verify-otp", createRateLimiter({
     return;
   }
 
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, trimmed));
   if (!user?.isActive) {
     res.status(400).json({ error: "تعذر إعادة تعيين كلمة المرور لهذا الحساب" });
     return;
   }
 
-  await db.update(usersTable)
-    .set({ passwordHash: await hashPassword(newPassword) })
-    .where(eq(usersTable.id, user.id));
+  const [updatedUser] = await db.update(usersTable)
+    .set({ passwordHash: await hashPassword(newPassword), failedLoginAttempts: 0 })
+    .where(and(eq(usersTable.id, user.id), eq(usersTable.isActive, true), isNull(usersTable.loginLockedAt)))
+    .returning({ id: usersTable.id });
+  if (!updatedUser) {
+    const [currentUser] = await db.select({ loginLockedAt: usersTable.loginLockedAt })
+      .from(usersTable)
+      .where(eq(usersTable.id, user.id))
+      .limit(1);
+    if (currentUser?.loginLockedAt) {
+      res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+      return;
+    }
+    res.status(400).json({ error: "تعذر إعادة تعيين كلمة المرور لهذا الحساب" });
+    return;
+  }
 
   res.json({ message: "تم إعادة تعيين كلمة المرور بنجاح" });
 }));

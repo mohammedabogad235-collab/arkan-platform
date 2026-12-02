@@ -12,7 +12,7 @@ async function getOrCreateSettings() {
   return row;
 }
 
-function toPublicSettings(settings: Awaited<ReturnType<typeof getOrCreateSettings>>, includeSmtpSettings = false) {
+function toPublicSettings(settings: Awaited<ReturnType<typeof getOrCreateSettings>>, includeAdminSettings = false) {
   return {
     id: settings.id,
     phone1: settings.phone1,
@@ -27,9 +27,10 @@ function toPublicSettings(settings: Awaited<ReturnType<typeof getOrCreateSetting
     depositPercentageValue: settings.depositPercentageValue,
     termsAndConditions: settings.termsAndConditions,
     privacyPolicy: settings.privacyPolicy,
-    ...(includeSmtpSettings ? {
+    ...(includeAdminSettings ? {
       emailUser: settings.emailUser,
       emailPassConfigured: Boolean(settings.emailPass),
+      loginLockoutAttempts: settings.loginLockoutAttempts,
     } : {}),
   };
 }
@@ -59,6 +60,19 @@ router.patch("/settings", async (req, res): Promise<void> => {
   }
   if (typeof body.requireDeposit === "boolean") update.requireDeposit = body.requireDeposit;
   if (typeof body.depositPercentageValue === "number") update.depositPercentageValue = body.depositPercentageValue;
+  if ("loginLockoutAttempts" in body) {
+    if (!isAdmin) {
+      res.status(403).json({ error: "غير مصرح" });
+      return;
+    }
+
+    const attempts = body.loginLockoutAttempts;
+    if (typeof attempts !== "number" || !Number.isInteger(attempts) || attempts < 1 || attempts > 20) {
+      res.status(400).json({ error: "عدد محاولات الدخول يجب أن يكون رقماً صحيحاً بين 1 و20" });
+      return;
+    }
+    update.loginLockoutAttempts = attempts;
+  }
 
   if (Object.keys(update).length === 0) {
     res.status(400).json({ error: "لا توجد بيانات صالحة للتحديث" });

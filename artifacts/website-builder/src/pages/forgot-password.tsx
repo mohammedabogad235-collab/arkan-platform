@@ -5,13 +5,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Mail, KeyRound, Lock, CheckCircle } from "lucide-react";
+import { Eye, EyeOff, Mail, KeyRound, Lock, CheckCircle, LockKeyhole } from "lucide-react";
 import { formatCountdown, useOtpCountdown } from "@/lib/use-otp-countdown";
 import { apiFetch } from "@/lib/api-fetch";
+import { useSettings } from "@/lib/use-settings";
 
 export default function ForgotPassword() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { data: siteSettings } = useSettings();
 
   const [step, setStep] = useState<"email" | "otp" | "done">("email");
   const [email, setEmail] = useState("");
@@ -21,6 +23,9 @@ export default function ForgotPassword() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [accountLocked, setAccountLocked] = useState(false);
+  const whatsappNumber = (siteSettings?.whatsapp ?? "").replace(/\D/g, "");
+  const whatsappUrl = whatsappNumber.length >= 8 ? `https://wa.me/${whatsappNumber}` : null;
 
   const countdown = useOtpCountdown({
     key: `reset:${email.trim().toLowerCase()}`,
@@ -47,6 +52,7 @@ export default function ForgotPassword() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data?.accountLocked) setAccountLocked(true);
         toast({
           variant: "destructive",
           title: "تعذر الإرسال",
@@ -84,6 +90,10 @@ export default function ForgotPassword() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data?.accountLocked) {
+          setAccountLocked(true);
+          setStep("email");
+        }
         toast({ variant: "destructive", title: "خطأ", description: data.error });
         return;
       }
@@ -106,7 +116,14 @@ export default function ForgotPassword() {
         body: JSON.stringify({ email: email.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) { toast({ variant: "destructive", title: "خطأ", description: data.error }); return; }
+      if (!res.ok) {
+        if (data?.accountLocked) {
+          setAccountLocked(true);
+          setStep("email");
+        }
+        toast({ variant: "destructive", title: data?.accountLocked ? "الحساب مقفل" : "خطأ", description: data.error });
+        return;
+      }
       toast({ title: "تم إعادة الإرسال", description: "تحقق من صندوق البريد مجدداً" });
       countdown.start();
     } catch {
@@ -139,13 +156,29 @@ export default function ForgotPassword() {
                     type="email"
                     placeholder="example@email.com"
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
+                    onChange={e => {
+                      setEmail(e.target.value);
+                      setAccountLocked(false);
+                    }}
                     className="h-12 text-base"
                     dir="ltr"
                     required
                   />
                 </div>
-                <Button type="submit" className="w-full h-12 text-lg" disabled={loading}>
+                {accountLocked && (
+                  <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
+                    <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium">تم قفل حسابك. يرجى التواصل مع الإدارة لتفعيل حسابك قبل إعادة تعيين كلمة المرور.</p>
+                      {whatsappUrl && (
+                        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-green-600 px-3 py-2 text-sm font-bold text-white hover:bg-green-700">
+                          التواصل مع الإدارة عبر واتساب
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <Button type="submit" className="w-full h-12 text-lg" disabled={loading || accountLocked}>
                   {loading ? "جاري الإرسال..." : "إرسال رمز التحقق"}
                 </Button>
               </form>

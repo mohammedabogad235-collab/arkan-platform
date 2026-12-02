@@ -17,6 +17,8 @@ function sanitizeUser(user: typeof usersTable.$inferSelect) {
     role: user.role,
     permissions: user.permissions ? JSON.parse(user.permissions) : [],
     isActive: user.isActive,
+    failedLoginAttempts: user.failedLoginAttempts,
+    loginLockedAt: user.loginLockedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -70,6 +72,32 @@ router.patch("/users/:id/role", async (req, res): Promise<void> => {
 
   const [user] = await db.update(usersTable).set({ role }).where(eq(usersTable.id, id)).returning();
   if (!user) { res.status(404).json({ error: "المستخدم غير موجود" }); return; }
+
+  res.json(sanitizeUser(user));
+});
+
+router.patch("/users/:id/activate", async (req, res): Promise<void> => {
+  if (!(await hasAdminPermission(req))) {
+    res.status(403).json({ error: "غير مصرح" });
+    return;
+  }
+
+  const params = Api.GetUserParams.safeParse({
+    id: parseInt(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id, 10),
+  });
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [user] = await db.update(usersTable)
+    .set({ isActive: true, failedLoginAttempts: 0, loginLockedAt: null })
+    .where(eq(usersTable.id, params.data.id))
+    .returning();
+  if (!user) {
+    res.status(404).json({ error: "المستخدم غير موجود" });
+    return;
+  }
 
   res.json(sanitizeUser(user));
 });

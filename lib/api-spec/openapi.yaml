@@ -186,6 +186,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /users/{id}/activate:
+    patch:
+      operationId: activateUser
+      tags: [users]
+      summary: Reactivate a user and clear login lockout (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User reactivated and login lockout cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /orders:
     get:
       operationId: listOrders
@@ -611,6 +642,17 @@ components:
           type: string
         role:
           type: string
+        isActive:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            type: string
+        failedLoginAttempts:
+          type: integer
+        loginLockedAt:
+          type: ["string", "null"]
+          format: date-time
         createdAt:
           type: string
       required:
