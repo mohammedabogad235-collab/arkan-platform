@@ -18,10 +18,11 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Fingerprint } from "lucide-react";
+import { Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { getApiErrorData, getApiErrorStatus } from "@/lib/api-error";
 import { apiFetchJson } from "@/lib/api-fetch";
+import { useSettings } from "@/lib/use-settings";
 import { Capacitor } from "@capacitor/core";
 
 async function loadBiometricAuthModule(): Promise<any> {
@@ -56,6 +57,7 @@ export default function Login() {
   }, [isAuthenticated, isLoading, user, setLocation]);
 
   const { toast } = useToast();
+  const { data: siteSettings } = useSettings();
   const queryClient = useQueryClient();
   const [showPassword, setShowPassword] = useState(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
@@ -64,6 +66,9 @@ export default function Login() {
   const [mfaCode, setMfaCode] = useState("");
   const [mfaRememberMe, setMfaRememberMe] = useState(false);
   const [mfaSubmitting, setMfaSubmitting] = useState(false);
+  const [accountLocked, setAccountLocked] = useState(false);
+  const whatsappNumber = (siteSettings?.whatsapp ?? "").replace(/\D/g, "");
+  const whatsappUrl = whatsappNumber.length >= 8 ? `https://wa.me/${whatsappNumber}` : null;
 
   const isNative = useMemo(() => Capacitor.getPlatform() !== "web", []);
 
@@ -114,6 +119,7 @@ export default function Login() {
 
   function onSubmit(values: z.infer<typeof loginSchema>) {
     const loginPayload = { identifier: values.identifier, password: values.password, rememberMe: Boolean(values.rememberMe) };
+    setAccountLocked(false);
 
     login.mutate(
       { data: loginPayload },
@@ -148,6 +154,16 @@ export default function Login() {
         onError: (error) => {
           const errData = getApiErrorData(error);
           const status = getApiErrorStatus(error);
+
+          if (errData?.accountLocked) {
+            setAccountLocked(true);
+            toast({
+              variant: "destructive",
+              title: "الحساب مقفل",
+              description: errData.error || "يرجى التواصل مع الإدارة لتفعيل حسابك",
+            });
+            return;
+          }
 
           if (errData?.pendingVerification && errData?.email) {
             toast({ title: "حساب غير مؤكد", description: "يجب تأكيد بريدك أولاً" });
@@ -195,9 +211,13 @@ export default function Login() {
       setLocation("/admin");
     } catch (error) {
       const errData = getApiErrorData(error);
+      if (errData?.accountLocked) {
+        setPendingMfaEmail(null);
+        setAccountLocked(true);
+      }
       toast({
         variant: "destructive",
-        title: "تعذر التحقق من الرمز",
+        title: errData?.accountLocked ? "الحساب مقفل" : "تعذر التحقق من الرمز",
         description: errData?.error || "تأكد من الرمز وحاول مجدداً",
       });
     } finally {
@@ -359,6 +379,20 @@ export default function Login() {
                   </FormItem>
                 )}
               />
+
+              {accountLocked && (
+                <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
+                  <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium">تم قفل حسابك بعد تكرار محاولات الدخول الخاطئة. يرجى التواصل مع الإدارة لتفعيل حسابك.</p>
+                    {whatsappUrl && (
+                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-green-600 px-3 py-2 text-sm font-bold text-white hover:bg-green-700">
+                        التواصل مع الإدارة عبر واتساب
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-center gap-3">
                 <Button type="submit" className="flex-1 h-12 text-lg" disabled={login.isPending || biometricLoading}>

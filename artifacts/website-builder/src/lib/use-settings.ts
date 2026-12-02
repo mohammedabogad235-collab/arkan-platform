@@ -17,6 +17,7 @@ export interface SiteSettings {
   privacyPolicy: string;
   emailUser?: string;
   emailPassConfigured?: boolean;
+  loginLockoutAttempts?: number;
 }
 
 const SETTINGS_KEY = ["site-settings"] as const;

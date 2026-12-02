@@ -1,12 +1,13 @@
 import { Router, type IRouter, type Request } from "express";
-import { eq } from "drizzle-orm";
-import { db, usersTable } from "@workspace/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { db, siteSettingsTable, usersTable } from "@workspace/db";
 import { Api } from "@workspace/api-zod";
 import { hashPassword, verifyPassword } from "../lib/crypto";
 import { sendAdminLoginOtpEmail, sendSignupOtpEmail } from "../lib/mailer";
 import { ApiError, asyncHandler, getErrorMessage } from "../lib/http";
 import { invalidateOtp, issueOtp, normalizeEmail, validateOtp } from "../lib/otp";
 import { logger } from "../lib/logger";
+import { LOGIN_LOCKED_MESSAGE } from "../lib/auth-messages";
 import { createRateLimiter } from "../lib/rate-limit";
 
 const router: IRouter = Router();
@@ -42,6 +43,32 @@ function sanitizeUser(user: typeof usersTable.$inferSelect) {
     isActive: user.isActive,
     createdAt: user.createdAt.toISOString(),
   };
+}
+
+async function registerFailedLogin(userId: number): Promise<boolean> {
+  const [settings] = await db.select({
+    loginLockoutAttempts: siteSettingsTable.loginLockoutAttempts,
+  }).from(siteSettingsTable).limit(1);
+  const attemptLimit = settings?.loginLockoutAttempts ?? 10;
+
+  const [updatedUser] = await db.update(usersTable)
+    .set({
+      failedLoginAttempts: sql`${usersTable.failedLoginAttempts} + 1`,
+      loginLockedAt: sql`CASE
+        WHEN ${usersTable.failedLoginAttempts} + 1 >= ${attemptLimit} THEN NOW()
+        ELSE ${usersTable.loginLockedAt}
+      END`,
+    })
+    .where(and(eq(usersTable.id, userId), isNull(usersTable.loginLockedAt)))
+    .returning({ loginLockedAt: usersTable.loginLockedAt });
+
+  if (updatedUser) return updatedUser.loginLockedAt !== null;
+
+  const [currentUser] = await db.select({ loginLockedAt: usersTable.loginLockedAt })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+  return Boolean(currentUser?.loginLockedAt);
 }
 
 // POST /auth/register — create account (unverified), send OTP
@@ -230,7 +257,7 @@ router.post("/auth/verify-signup-otp", createRateLimiter({
 // POST /auth/login
 router.post("/auth/login", createRateLimiter({
   scope: "auth-login",
-  limit: 8,
+  limit: 30,
   windowMs: 15 * 60 * 1000,
   identityFields: ["identifier"],
 }), asyncHandler(async (req, res): Promise<void> => {
@@ -260,8 +287,17 @@ router.post("/auth/login", createRateLimiter({
     return;
   }
 
+  if (user.loginLockedAt) {
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    return;
+  }
+
   const passwordVerification = await verifyPassword(password, user.passwordHash);
   if (!passwordVerification.valid) {
+    if (await registerFailedLogin(user.id)) {
+      res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+      return;
+    }
     res.status(401).json({ error: "بيانات الدخول غير صحيحة" });
     return;
   }
@@ -279,6 +315,15 @@ router.post("/auth/login", createRateLimiter({
 
   if (!user.isVerified) {
     res.status(403).json({ error: "يجب تأكيد بريدك الإلكتروني أولاً", pendingVerification: true, email: user.email });
+    return;
+  }
+
+  const [unlockedUser] = await db.update(usersTable)
+    .set({ failedLoginAttempts: 0, loginLockedAt: null })
+    .where(and(eq(usersTable.id, user.id), isNull(usersTable.loginLockedAt)))
+    .returning({ id: usersTable.id });
+  if (!unlockedUser) {
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
     return;
   }
 
@@ -349,6 +394,10 @@ router.post("/auth/verify-admin-otp", createRateLimiter({
   }
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.email, normalizedEmail));
+  if (user?.loginLockedAt) {
+    res.status(403).json({ error: LOGIN_LOCKED_MESSAGE, accountLocked: true });
+    return;
+  }
   if (!user?.isActive || !user.isVerified || (user.role !== "admin" && user.role !== "subadmin")) {
     res.status(401).json({ error: "تعذر إكمال تسجيل الدخول" });
     return;

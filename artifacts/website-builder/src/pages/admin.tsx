@@ -41,7 +41,7 @@ import {
   CreditCard, Package, BarChart3, Globe, Phone, Mail, MapPin,
   Facebook, Instagram, Twitter, ChevronDown, ChevronUp, Check, X,
   Clock, Banknote, Star, ArrowUpRight, Tag, Calendar, Shield,
-  MessageCircle, Bell, Send, Ban, Edit2, MoreHorizontal
+  MessageCircle, Bell, Send, Ban, Edit2, MoreHorizontal, LockKeyhole, ChevronRight
 } from "lucide-react";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
@@ -540,6 +540,8 @@ export default function Admin() {
   const [chatUsers, setChatUsers] = useState<any[]>([]);
   const [selectedChatUser, setSelectedChatUser] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
+  const selectedChatUserIdRef = useRef<number | null>(null);
+  const messageFetchSequenceRef = useRef(0);
   const [msgInput, setMsgInput] = useState("");
   const [sendingMsg, setSendingMsg] = useState(false);
   const safeMessages = Array.isArray(messages) ? messages : [];
@@ -562,6 +564,8 @@ export default function Admin() {
   const [depositRequire, setDepositRequire] = useState(true);
   const [depositPct, setDepositPct] = useState(50);
   const [depositSaving, setDepositSaving] = useState(false);
+  const [loginLockoutAttempts, setLoginLockoutAttempts] = useState(10);
+  const [loginLockoutSaving, setLoginLockoutSaving] = useState(false);
   const [termsText, setTermsText] = useState("");
   const [privacyText, setPrivacyText] = useState("");
   const [savedTermsText, setSavedTermsText] = useState("");
@@ -581,6 +585,7 @@ export default function Admin() {
       setContactForm({ phone1: siteSettings.phone1 || "", phone2: siteSettings.phone2 || "", email: siteSettings.email || "", whatsapp: siteSettings.whatsapp || "", address: siteSettings.address || "", facebookUrl: siteSettings.facebookUrl || "", instagramUrl: siteSettings.instagramUrl || "", twitterUrl: siteSettings.twitterUrl || "" });
       setDepositRequire(siteSettings.requireDeposit ?? true);
       setDepositPct(siteSettings.depositPercentageValue ?? 50);
+      setLoginLockoutAttempts(siteSettings.loginLockoutAttempts ?? 10);
       const loadedTerms = (siteSettings as any).termsAndConditions || DEFAULT_TERMS_TEXT;
       const loadedPrivacy = (siteSettings as any).privacyPolicy || DEFAULT_PRIVACY_TEXT;
       setTermsText(loadedTerms);
@@ -653,6 +658,7 @@ export default function Admin() {
 
   const fetchMessages = async (userId: number) => {
     if (!userId) return;
+    const requestSequence = ++messageFetchSequenceRef.current;
     try {
       const res = await apiFetch(`/api/messages/${userId}`);
       if (!res.ok) {
@@ -660,7 +666,9 @@ export default function Admin() {
         throw new Error(errorData.error || "تعذر جلب الرسائل");
       }
       const data = await res.json();
-      setMessages(Array.isArray(data) ? data : []);
+      if (selectedChatUserIdRef.current === userId && messageFetchSequenceRef.current === requestSequence) {
+        setMessages(Array.isArray(data) ? data : []);
+      }
     } catch (err) {
       console.error(err);
     }
@@ -680,9 +688,19 @@ export default function Admin() {
   }, [safeMessages.length]);
 
   const handleSelectChatUser = (u: any) => {
+    selectedChatUserIdRef.current = u.id;
     setSelectedChatUser(u);
     setMessages([]);
-    fetchMessages(u.id);
+  };
+
+  const handleActivateUser = async (userId: number) => {
+    try {
+      await apiFetchJson(`/api/users/${userId}/activate`, { method: "PATCH" });
+      queryClient.invalidateQueries({ queryKey: getListUsersQueryKey() });
+      toast({ title: "تم تفعيل الحساب", description: "تم فتح الحساب وإعادة عداد محاولات الدخول." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "تعذر تفعيل الحساب", description: error?.message || "حاول مرة أخرى" });
+    }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -1186,6 +1204,22 @@ export default function Admin() {
     });
   };
 
+  const handleSaveLoginLockoutAttempts = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginLockoutSaving(true);
+    updateSettings.mutate({ loginLockoutAttempts }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
+        toast({ title: "تم حفظ حد محاولات الدخول" });
+        setLoginLockoutSaving(false);
+      },
+      onError: () => {
+        toast({ variant: "destructive", title: "تعذر حفظ الإعداد" });
+        setLoginLockoutSaving(false);
+      },
+    });
+  };
+
   const allOrders = Array.isArray(safeOrders) ? safeOrders : [];
   const effectiveAmt = (o: any) => Math.max(0, (o.totalAmount || 0) - (o.discountAmount || 0));
   const totalRevenue = allOrders.reduce((s, o) => s + effectiveAmt(o as any), 0);
@@ -1474,7 +1508,7 @@ export default function Admin() {
                 </Badge>
               </div>
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-lg shadow-slate-200/50 md:flex-row">
-                <div className="flex h-[34%] min-h-36 w-full shrink-0 flex-col border-b bg-slate-50 md:h-full md:min-h-0 md:w-[19rem] md:border-b-0 md:border-l">
+                <div className={`${selectedChatUser ? "hidden md:flex" : "flex"} h-full min-h-0 w-full shrink-0 flex-col border-b bg-slate-50 md:h-full md:min-h-0 md:w-[19rem] md:border-b-0 md:border-l`}>
                   <div className="shrink-0 border-b bg-white px-4 py-3">
                     <p className="text-sm font-bold text-slate-900">قائمة المحادثات</p>
                     <p className="mt-0.5 text-xs text-slate-500">اختر عميلاً لعرض الرسائل</p>
@@ -1501,10 +1535,17 @@ export default function Admin() {
                     {safeChatUsers.length === 0 && <p className="px-4 py-8 text-center text-sm text-slate-500">لا توجد محادثات حتى الآن.</p>}
                   </div>
                 </div>
-                <div className="relative flex h-[66%] min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,_#f8fbff,_#f1f5f9)] md:h-full">
+                <div className={`${selectedChatUser ? "flex" : "hidden md:flex"} relative h-full min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,_#f8fbff,_#f1f5f9)] md:h-full`}>
                   {selectedChatUser ? (
                     <>
                       <div className="z-10 flex shrink-0 items-center gap-3 border-b bg-white px-4 py-3 shadow-sm sm:px-5">
+                        <Button type="button" variant="ghost" size="icon" className="md:hidden" aria-label="العودة لقائمة المحادثات" onClick={() => {
+                          selectedChatUserIdRef.current = null;
+                          setSelectedChatUser(null);
+                          setMessages([]);
+                        }}>
+                          <ChevronRight className="h-5 w-5" />
+                        </Button>
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 font-bold text-blue-800">{selectedChatUser.fullName?.[0] || "م"}</div>
                         <div className="min-w-0">
                           <p className="truncate font-bold text-slate-900">{selectedChatUser.fullName}</p>
@@ -1774,6 +1815,16 @@ export default function Admin() {
                         {user.role === "admin" ? "مدير" : "مستخدم"}
                       </Badge>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {(user as any).loginLockedAt && (
+                          <Badge variant="destructive" className="gap-1">
+                            <LockKeyhole className="h-3 w-3" /> مقفل
+                          </Badge>
+                        )}
+                        {isMainAdmin && (!(user as any).isActive || (user as any).loginLockedAt) && (
+                          <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => handleActivateUser(user.id)}>
+                            <ShieldCheck className="h-3.5 w-3.5" /> تفعيل الحساب
+                          </Button>
+                        )}
                         {isMainAdmin && (
                           <Button variant="outline" size="icon" className="h-8 w-8" title={user.role === "admin" ? "إزالة من المديرين" : "ترقية لمدير"} onClick={() => handleToggleRole(user.id, user.role)}>
                             {user.role === "admin" ? <ShieldOff className="h-3.5 w-3.5 text-orange-500" /> : <ShieldCheck className="h-3.5 w-3.5 text-green-600" />}
@@ -2113,6 +2164,22 @@ export default function Admin() {
                   </Button>
                 </form>
               </div>
+
+              {isMainAdmin && (
+                <div className="bg-white rounded-2xl border shadow-sm p-6">
+                  <h2 className="font-bold mb-1 flex items-center gap-2"><LockKeyhole className="w-4 h-4 text-primary" />محاولات تسجيل الدخول</h2>
+                  <p className="text-sm text-muted-foreground mb-5">بعد هذا العدد من كلمات المرور الخاطئة يُقفل الحساب، ولا يفتحه إلا تفعيل الإدارة.</p>
+                  <form onSubmit={handleSaveLoginLockoutAttempts} className="flex flex-wrap items-end gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-lockout-attempts">عدد المحاولات قبل القفل (1–20)</Label>
+                      <Input id="login-lockout-attempts" type="number" min={1} max={20} step={1} value={loginLockoutAttempts} onChange={(e) => setLoginLockoutAttempts(Number(e.target.value))} className="w-36" />
+                    </div>
+                    <Button type="submit" disabled={loginLockoutSaving || loginLockoutAttempts < 1 || loginLockoutAttempts > 20 || !Number.isInteger(loginLockoutAttempts)}>
+                      {loginLockoutSaving ? "جاري الحفظ..." : "حفظ الحد"}
+                    </Button>
+                  </form>
+                </div>
+              )}
 
               <div className="bg-white rounded-2xl border shadow-sm p-6">
                 <h2 className="font-bold mb-1 flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-primary" />الشروط والأحكام</h2>

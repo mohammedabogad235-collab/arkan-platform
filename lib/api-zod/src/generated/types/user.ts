@@ -13,5 +13,9 @@ export interface User {
   email: string;
   username: string;
   role: string;
+  isActive?: boolean;
+  permissions?: string[];
+  failedLoginAttempts?: number;
+  loginLockedAt?: Date | null;
   createdAt: string;
 }
