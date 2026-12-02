@@ -73,7 +73,7 @@ router.patch("/profile", async (req, res): Promise<void> => {
   }
 
   if (password && typeof password === "string" && password.length >= 6) {
-    updates.passwordHash = hashPassword(password);
+    updates.passwordHash = await hashPassword(password);
   }
 
   if (Object.keys(updates).length === 0) {

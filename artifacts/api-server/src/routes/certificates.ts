@@ -9,6 +9,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { db, certificateTemplatesTable, certificateIssuesTable, certificatePartnersTable, certificateVerifySettingsTable } from "@workspace/db";
 import { downloadBufferFromSupabasePublicUrl, uploadBufferToSupabase } from "../lib/supabase-storage";
+import { createRateLimiter } from "../lib/rate-limit";
 import { sendCertificateEmail } from "../lib/mailer";
 import { hasAdminPermission } from "../lib/access-control";
 import bidiFactory from "bidi-js";
@@ -1564,7 +1565,12 @@ async function serveCertificateImage(
   res.end(image);
 }
 
-router.get("/certificates/verify", async (req, res): Promise<void> => {
+router.get("/certificates/verify", createRateLimiter({
+  scope: "public-certificate-verify",
+  limit: 30,
+  windowMs: 60 * 1000,
+  identityFields: ["serial"],
+}), async (req, res): Promise<void> => {
   const settings = await getCertificateVerifySettings();
   const serial = String(req.query.serial || "").trim();
   if (!serial) {
@@ -1637,15 +1643,30 @@ router.get("/certificates/verify", async (req, res): Promise<void> => {
   });
 });
 
-router.get("/certificates/public/:serial/image", async (req, res): Promise<void> => {
+router.get("/certificates/public/:serial/image", createRateLimiter({
+  scope: "public-certificate-image",
+  limit: 60,
+  windowMs: 60 * 1000,
+  identityFields: ["serial"],
+}), async (req, res): Promise<void> => {
   await serveCertificateImage(req, res, false);
 });
 
-router.get("/certificates/public/:serial/image-preview", async (req, res): Promise<void> => {
+router.get("/certificates/public/:serial/image-preview", createRateLimiter({
+  scope: "public-certificate-image-preview",
+  limit: 60,
+  windowMs: 60 * 1000,
+  identityFields: ["serial"],
+}), async (req, res): Promise<void> => {
   await serveCertificateImage(req, res, true);
 });
 
-router.get("/certificates/public/:serial/pdf", async (req, res): Promise<void> => {
+router.get("/certificates/public/:serial/pdf", createRateLimiter({
+  scope: "public-certificate-pdf",
+  limit: 20,
+  windowMs: 60 * 1000,
+  identityFields: ["serial"],
+}), async (req, res): Promise<void> => {
   const serial = String(req.params.serial || "").trim();
   if (!isValidSerialNumber(serial)) {
     res.status(404).json({ error: "الشهادة غير موجودة أو غير صالحة للتنزيل" });

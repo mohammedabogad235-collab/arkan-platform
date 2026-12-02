@@ -50,6 +50,13 @@
       "when": 1792934664045,
       "tag": "0006_certificate_serial_unique_guarded",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796226468528,
+      "tag": "0007_auth_otp_rate_limits",
+      "breakpoints": true
     }
   ]
 }

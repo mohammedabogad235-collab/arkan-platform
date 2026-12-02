@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
 import { logger } from "./logger";
 
 function isConfiguredEnvValue(value: string | undefined): value is string {
@@ -72,6 +73,59 @@ export async function uploadBufferToSupabase(
 
   const { data } = supabase.storage.from(bucketName).getPublicUrl(uniqueFileName);
   return { publicUrl: data.publicUrl };
+}
+
+export async function uploadReceiptBufferToSupabase(
+  buffer: Buffer,
+  userId: number,
+  contentType: string,
+  extension: string,
+): Promise<{ signedUrl: string; path: string; expiresAt: string }> {
+  const { supabaseUrl, supabaseKey } = getSupabaseStorageConfig();
+  const bucketName = process.env.SUPABASE_RECEIPTS_BUCKET?.trim() || "payment-receipts-private";
+  const supabase = createClient(supabaseUrl, supabaseKey);
+
+  if (buffer.byteLength > 10 * 1024 * 1024) {
+    throw new Error("حجم الإيصال يتجاوز الحد المسموح.");
+  }
+
+  const { data: bucket, error: bucketError } = await supabase.storage.getBucket(bucketName);
+  if (bucketError) {
+    logger.error({ bucketName, error: bucketError }, "Private receipt bucket is unavailable");
+    throw new Error("مخزن الإيصالات الخاصة غير متاح.");
+  }
+  if (bucket.public) {
+    const { error } = await supabase.storage.updateBucket(bucketName, { public: false });
+    if (error) {
+      logger.error({ bucketName, error }, "Failed to make receipt bucket private");
+      throw new Error("تعذر تأمين مخزن الإيصالات.");
+    }
+  }
+
+  const path = `user_${userId}/${randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage.from(bucketName).upload(path, buffer, {
+    contentType,
+    upsert: false,
+  });
+  if (uploadError) {
+    logger.error({ userId, bucketName, error: uploadError }, "Private receipt upload failed");
+    throw new Error("تعذر رفع الإيصال إلى المخزن الخاص.");
+  }
+
+  const expiresIn = 60;
+  const { data, error: signedUrlError } = await supabase.storage
+    .from(bucketName)
+    .createSignedUrl(path, expiresIn);
+  if (signedUrlError || !data?.signedUrl) {
+    logger.error({ userId, bucketName, error: signedUrlError }, "Failed to sign private receipt URL");
+    throw new Error("تعذر إنشاء رابط آمن للإيصال.");
+  }
+
+  return {
+    signedUrl: data.signedUrl,
+    path,
+    expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+  };
 }
 
 export async function downloadBufferFromSupabasePublicUrl(

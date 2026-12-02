@@ -2,15 +2,20 @@ import { Router, type IRouter, type Request } from "express";
 import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
 import { Api } from "@workspace/api-zod";
-import { hashPassword } from "../lib/crypto";
-import { sendSignupOtpEmail } from "../lib/mailer";
+import { hashPassword, verifyPassword } from "../lib/crypto";
+import { sendAdminLoginOtpEmail, sendSignupOtpEmail } from "../lib/mailer";
 import { ApiError, asyncHandler, getErrorMessage } from "../lib/http";
-import { issueOtp, normalizeEmail, validateOtp } from "../lib/otp";
+import { invalidateOtp, issueOtp, normalizeEmail, validateOtp } from "../lib/otp";
 import { logger } from "../lib/logger";
+import { createRateLimiter } from "../lib/rate-limit";
 
 const router: IRouter = Router();
 
-async function establishUserSession(req: Request, user: Pick<typeof usersTable.$inferSelect, "id" | "role">): Promise<void> {
+async function establishUserSession(
+  req: Request,
+  user: Pick<typeof usersTable.$inferSelect, "id" | "role">,
+  adminMfaVerified = false,
+): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     req.session.regenerate((error) => {
       if (error) {
@@ -19,6 +24,7 @@ async function establishUserSession(req: Request, user: Pick<typeof usersTable.$
       }
       req.session.userId = user.id;
       req.session.role = user.role;
+      req.session.adminMfaVerified = adminMfaVerified;
       resolve();
     });
   });
@@ -39,7 +45,11 @@ function sanitizeUser(user: typeof usersTable.$inferSelect) {
 }
 
 // POST /auth/register — create account (unverified), send OTP
-router.post("/auth/register", asyncHandler(async (req, res): Promise<void> => {
+router.post("/auth/register", createRateLimiter({
+  scope: "auth-register",
+  limit: 6,
+  windowMs: 60 * 60 * 1000,
+}), asyncHandler(async (req, res): Promise<void> => {
   const parsed = Api.RegisterBody.safeParse(req.body);
   if (!parsed.success) {
     throw new ApiError(400, parsed.error.message, { code: "INVALID_REGISTER_BODY" });
@@ -59,7 +69,7 @@ router.post("/auth/register", asyncHandler(async (req, res): Promise<void> => {
     // If already registered but unverified, resend OTP
     if (!existingEmail.isVerified) {
       try {
-        const { otp } = issueOtp(email, "signup_verification");
+        const { otp } = await issueOtp(email, "signup_verification");
         await sendSignupOtpEmail(email, otp, existingEmail.fullName);
       } catch (error) {
         logger.warn(
@@ -86,7 +96,7 @@ router.post("/auth/register", asyncHandler(async (req, res): Promise<void> => {
   }
 
   const username = "u_" + phone.replace(/\D/g, "") + "_" + Date.now().toString().slice(-4);
-  const passwordHash = hashPassword(password);
+  const passwordHash = await hashPassword(password);
 
   const [user] = await db.insert(usersTable).values({
     fullName,
@@ -98,7 +108,7 @@ router.post("/auth/register", asyncHandler(async (req, res): Promise<void> => {
     isVerified: false,
   }).returning();
 
-  const { otp } = issueOtp(email, "signup_verification");
+  const { otp } = await issueOtp(email, "signup_verification");
 
   try {
     await sendSignupOtpEmail(email, otp, user.fullName);
@@ -131,7 +141,11 @@ router.post("/auth/register", asyncHandler(async (req, res): Promise<void> => {
 }));
 
 // POST /auth/send-signup-otp — resend verification OTP
-router.post("/auth/send-signup-otp", asyncHandler(async (req, res): Promise<void> => {
+router.post("/auth/send-signup-otp", createRateLimiter({
+  scope: "auth-send-signup-otp",
+  limit: 3,
+  windowMs: 15 * 60 * 1000,
+}), asyncHandler(async (req, res): Promise<void> => {
   const { email } = req.body as { email?: string };
   if (!email || typeof email !== "string") {
     throw new ApiError(400, "البريد الإلكتروني مطلوب", { code: "EMAIL_REQUIRED" });
@@ -149,7 +163,7 @@ router.post("/auth/send-signup-otp", asyncHandler(async (req, res): Promise<void
     return;
   }
 
-  const { otp } = issueOtp(trimmed, "signup_verification");
+  const { otp } = await issueOtp(trimmed, "signup_verification");
 
   try {
     await sendSignupOtpEmail(trimmed, otp, user.fullName);
@@ -165,16 +179,20 @@ router.post("/auth/send-signup-otp", asyncHandler(async (req, res): Promise<void
 }));
 
 // POST /auth/verify-signup-otp — confirm account
-router.post("/auth/verify-signup-otp", asyncHandler(async (req, res): Promise<void> => {
+router.post("/auth/verify-signup-otp", createRateLimiter({
+  scope: "auth-verify-signup-otp",
+  limit: 10,
+  windowMs: 15 * 60 * 1000,
+}), asyncHandler(async (req, res): Promise<void> => {
   const { email, otp } = req.body as { email?: string; otp?: string };
 
-  if (!email || !otp) {
+  if (typeof email !== "string" || typeof otp !== "string" || !email.trim() || !otp.trim()) {
     res.status(400).json({ error: "البريد والرمز مطلوبان" });
     return;
   }
 
   const trimmed = normalizeEmail(email);
-  const validation = validateOtp(trimmed, "signup_verification", otp);
+  const validation = await validateOtp(trimmed, "signup_verification", otp);
 
   if (!validation.ok) {
     if (validation.reason === "missing" || validation.reason === "expired") {
@@ -210,15 +228,26 @@ router.post("/auth/verify-signup-otp", asyncHandler(async (req, res): Promise<vo
 }));
 
 // POST /auth/login
-router.post("/auth/login", asyncHandler(async (req, res): Promise<void> => {
+router.post("/auth/login", createRateLimiter({
+  scope: "auth-login",
+  limit: 8,
+  windowMs: 15 * 60 * 1000,
+  identityFields: ["identifier"],
+}), asyncHandler(async (req, res): Promise<void> => {
   const { identifier, password, rememberMe } = req.body as { identifier?: string; password?: string; rememberMe?: boolean };
 
-  if (!identifier || !password) {
+  if (
+    typeof identifier !== "string" ||
+    typeof password !== "string" ||
+    !identifier.trim() ||
+    !password ||
+    identifier.length > 320 ||
+    password.length > 1024
+  ) {
     res.status(400).json({ error: "رقم الهاتف أو البريد وكلمة المرور مطلوبان" });
     return;
   }
 
-  const passwordHash = hashPassword(password);
   const trimmed = identifier.trim();
   const normalizedEmailIdentifier = normalizeEmail(identifier);
 
@@ -227,13 +256,20 @@ router.post("/auth/login", asyncHandler(async (req, res): Promise<void> => {
   if (!user) [user] = await db.select().from(usersTable).where(eq(usersTable.username, trimmed));
 
   if (!user) {
-    res.status(404).json({ error: "هذا الحساب غير موجود" });
+    res.status(401).json({ error: "بيانات الدخول غير صحيحة" });
     return;
   }
 
-  if (user.passwordHash !== passwordHash) {
-    res.status(401).json({ error: "كلمة المرور غير صحيحة" });
+  const passwordVerification = await verifyPassword(password, user.passwordHash);
+  if (!passwordVerification.valid) {
+    res.status(401).json({ error: "بيانات الدخول غير صحيحة" });
     return;
+  }
+
+  if (passwordVerification.needsRehash) {
+    await db.update(usersTable)
+      .set({ passwordHash: await hashPassword(password) })
+      .where(eq(usersTable.id, user.id));
   }
 
   if (!user.isActive) {
@@ -243,6 +279,27 @@ router.post("/auth/login", asyncHandler(async (req, res): Promise<void> => {
 
   if (!user.isVerified) {
     res.status(403).json({ error: "يجب تأكيد بريدك الإلكتروني أولاً", pendingVerification: true, email: user.email });
+    return;
+  }
+
+  if (user.role === "admin" || user.role === "subadmin") {
+    const { otp } = await issueOtp(user.email, "admin_login");
+    try {
+      await sendAdminLoginOtpEmail(user.email, otp, user.fullName);
+    } catch (error) {
+      await invalidateOtp(user.email, "admin_login");
+      logger.error({ err: error, userId: user.id }, "Admin login OTP delivery failed");
+      throw new ApiError(503, "تعذر إرسال رمز التحقق. حاول مجدداً لاحقاً.", {
+        code: "ADMIN_OTP_DELIVERY_FAILED",
+        cause: error,
+      });
+    }
+
+    res.json({
+      mfaRequired: true,
+      email: user.email,
+      message: "تم إرسال رمز تحقق إلى بريدك الإلكتروني",
+    });
     return;
   }
 
@@ -260,6 +317,50 @@ router.post("/auth/login", asyncHandler(async (req, res): Promise<void> => {
     req.session.cookie.expires = undefined;
     req.session.cookie.maxAge = undefined;
   }
+
+  res.json({ user: sanitizeUser(user), message: "تم تسجيل الدخول بنجاح" });
+}));
+
+router.post("/auth/verify-admin-otp", createRateLimiter({
+  scope: "auth-verify-admin-otp",
+  limit: 8,
+  windowMs: 15 * 60 * 1000,
+}), asyncHandler(async (req, res): Promise<void> => {
+  const { email, otp, rememberMe } = req.body as {
+    email?: string;
+    otp?: string;
+    rememberMe?: boolean;
+  };
+  if (
+    typeof email !== "string" ||
+    typeof otp !== "string" ||
+    !email.trim() ||
+    !/^\d{6}$/.test(otp.trim())
+  ) {
+    res.status(400).json({ error: "البريد ورمز التحقق مطلوبان" });
+    return;
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  const validation = await validateOtp(normalizedEmail, "admin_login", otp);
+  if (!validation.ok) {
+    res.status(401).json({ error: "رمز التحقق غير صحيح أو منتهي الصلاحية" });
+    return;
+  }
+
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, normalizedEmail));
+  if (!user?.isActive || !user.isVerified || (user.role !== "admin" && user.role !== "subadmin")) {
+    res.status(401).json({ error: "تعذر إكمال تسجيل الدخول" });
+    return;
+  }
+
+  await establishUserSession(req, user, true);
+  if (rememberMe === true) {
+    req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000;
+  } else {
+    req.session.cookie.maxAge = undefined;
+  }
+  req.session.cookie.expires = undefined;
 
   res.json({ user: sanitizeUser(user), message: "تم تسجيل الدخول بنجاح" });
 }));
@@ -287,6 +388,13 @@ router.get("/auth/me", asyncHandler(async (req, res): Promise<void> => {
 
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) { res.status(401).json({ error: "المستخدم غير موجود" }); return; }
+  if (
+    (user.role === "admin" || user.role === "subadmin") &&
+    req.session.adminMfaVerified !== true
+  ) {
+    res.status(401).json({ error: "يلزم إكمال التحقق بخطوتين" });
+    return;
+  }
 
   res.json(sanitizeUser(user));
 }));

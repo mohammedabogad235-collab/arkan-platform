@@ -8,3 +8,4 @@ export * from "./coupons";
 export * from "./messages";
 export * from "./notifications";
 export * from "./certificates";
+export * from "./security";

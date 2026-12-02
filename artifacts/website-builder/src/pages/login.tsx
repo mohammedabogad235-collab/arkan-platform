@@ -60,6 +60,10 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricLoading, setBiometricLoading] = useState(false);
+  const [pendingMfaEmail, setPendingMfaEmail] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaRememberMe, setMfaRememberMe] = useState(false);
+  const [mfaSubmitting, setMfaSubmitting] = useState(false);
 
   const isNative = useMemo(() => Capacitor.getPlatform() !== "web", []);
 
@@ -115,6 +119,19 @@ export default function Login() {
       { data: loginPayload },
       {
         onSuccess: (data) => {
+          if (
+            "mfaRequired" in data &&
+            data.mfaRequired === true &&
+            "email" in data &&
+            typeof data.email === "string"
+          ) {
+            setPendingMfaEmail(data.email);
+            setMfaRememberMe(Boolean(loginPayload.rememberMe));
+            setMfaCode("");
+            form.reset();
+            return;
+          }
+
           queryClient.setQueryData(getGetMeQueryKey(), data.user);
           toast({
             title: "تم تسجيل الدخول بنجاح",
@@ -138,15 +155,6 @@ export default function Login() {
             return;
           }
 
-          if (status === 404) {
-            toast({
-              variant: "destructive",
-              title: "هذا الحساب غير موجود",
-              description: "تحقق من البريد/الهاتف/اسم المستخدم أو أنشئ حساباً جديداً",
-            });
-            return;
-          }
-
           if (status === 401) {
             toast({
               variant: "destructive",
@@ -164,6 +172,37 @@ export default function Login() {
         },
       }
     );
+  }
+
+  async function verifyAdminOtp() {
+    if (!pendingMfaEmail || !/^\d{6}$/.test(mfaCode)) return;
+    setMfaSubmitting(true);
+    try {
+      const result = await apiFetchJson<{
+        user: import("@workspace/api-client-react").User;
+        message: string;
+      }>("/api/auth/verify-admin-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: pendingMfaEmail,
+          otp: mfaCode,
+          rememberMe: mfaRememberMe,
+        }),
+      });
+      queryClient.setQueryData(getGetMeQueryKey(), result.user);
+      toast({ title: "تم تسجيل الدخول بنجاح", description: `أهلاً بك ${result.user.fullName}` });
+      setLocation("/admin");
+    } catch (error) {
+      const errData = getApiErrorData(error);
+      toast({
+        variant: "destructive",
+        title: "تعذر التحقق من الرمز",
+        description: errData?.error || "تأكد من الرمز وحاول مجدداً",
+      });
+    } finally {
+      setMfaSubmitting(false);
+    }
   }
 
   const handleBiometricLogin = async () => {
@@ -211,12 +250,49 @@ export default function Login() {
       <Card className="w-full max-w-md shadow-xl border-none">
         <CardHeader className="space-y-2 text-center">
           <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-2xl mx-auto mb-2">م</div>
-          <CardTitle className="text-2xl">تسجيل الدخول</CardTitle>
+          <CardTitle className="text-2xl">{pendingMfaEmail ? "التحقق بخطوتين" : "تسجيل الدخول"}</CardTitle>
           <CardDescription>
-            أدخل بيانات حسابك للمتابعة
+            {pendingMfaEmail
+              ? `أدخل الرمز المرسل إلى ${pendingMfaEmail}`
+              : "أدخل بيانات حسابك للمتابعة"}
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {pendingMfaEmail ? (
+            <div className="space-y-4">
+              <Input
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={6}
+                value={mfaCode}
+                onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+                aria-label="رمز التحقق"
+                className="h-12 text-center text-2xl tracking-[0.4em]"
+                dir="ltr"
+              />
+              <Button
+                type="button"
+                className="h-12 w-full text-lg"
+                disabled={mfaSubmitting || !/^\d{6}$/.test(mfaCode)}
+                onClick={() => void verifyAdminOtp()}
+              >
+                {mfaSubmitting ? "جارٍ التحقق..." : "تأكيد الرمز"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                disabled={mfaSubmitting}
+                onClick={() => {
+                  setPendingMfaEmail(null);
+                  setMfaCode("");
+                }}
+              >
+                العودة لتسجيل الدخول
+              </Button>
+            </div>
+          ) : (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
@@ -305,8 +381,9 @@ export default function Login() {
               </div>
             </form>
           </Form>
+          )}
         </CardContent>
-        <CardFooter className="flex flex-col items-center gap-3 border-t pt-6">
+        {!pendingMfaEmail && <CardFooter className="flex flex-col items-center gap-3 border-t pt-6">
           <Link href="/forgot-password" className="text-sm text-muted-foreground hover:text-primary transition-colors">
             نسيت كلمة المرور؟
           </Link>
@@ -316,7 +393,7 @@ export default function Login() {
               سجل الآن
             </Link>
           </p>
-        </CardFooter>
+        </CardFooter>}
       </Card>
     </div>
   );

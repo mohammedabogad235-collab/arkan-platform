@@ -16,8 +16,9 @@ export async function hasAdminPermission(
   }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
 
   if (!user?.isActive) return false;
-  if (user.role === "admin") return true;
+  if (user.role === "admin") return req.session?.adminMfaVerified === true;
   if (user.role !== "subadmin" || requiredPermissions.length === 0 || !user.permissions) return false;
+  if (req.session?.adminMfaVerified !== true) return false;
 
   try {
     const permissions: unknown = JSON.parse(user.permissions);

@@ -46,7 +46,6 @@ const Account = lazyPage(() => import("@/pages/account"));
 const MyOrders = lazyPage(() => import("@/pages/my-orders"));
 const Testimonials = lazyPage(() => import("@/pages/testimonials"));
 const Admin = lazyPage(() => import("@/pages/admin"));
-const AdminLogin = lazyPage(() => import("@/pages/admin-login"));
 const Terms = lazyPage(() => import("@/pages/terms"));
 const Privacy = lazyPage(() => import("@/pages/privacy"));
 const ForgotPassword = lazyPage(() => import("@/pages/forgot-password"));
@@ -113,11 +112,6 @@ const PAGE_SEO: Record<string, { title: string; description: string; indexable: 
     title: "التحقق من الشهادات | أركان ويب",
     description: "تحقق من صحة الشهادات الصادرة عن أركان ويب باستخدام رقم الشهادة أو رمز QR.",
     indexable: true,
-  },
-  "/admin/login": {
-    title: "دخول الإدارة | أركان ويب",
-    description: "تسجيل دخول مسؤولي منصة أركان ويب.",
-    indexable: false,
   },
   "/admin/system-status": {
     title: "حالة النظام | أركان ويب",
@@ -265,7 +259,7 @@ function Router() {
       <Route path="/testimonials" component={Testimonials} />
       <Route path="/terms" component={Terms} />
       <Route path="/privacy" component={Privacy} />
-      <Route path="/admin/login" component={AdminLogin} />
+      <Route path="/admin/login" component={Login} />
       <Route path="/admin/system-status">
         <ProtectedRoute adminOnly>
           <AdminSystemStatus />
