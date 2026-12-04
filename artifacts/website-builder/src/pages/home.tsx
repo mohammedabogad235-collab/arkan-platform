@@ -1,13 +1,81 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useListPackages, useListTestimonials } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Star, MonitorSmartphone, Code, Zap, HeadphonesIcon, Phone, Mail, MapPin } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Star, MonitorSmartphone, Code, Zap, HeadphonesIcon, Phone, Mail, MapPin } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaTwitter, FaWhatsapp } from "react-icons/fa";
 import { motion, useReducedMotion } from "framer-motion";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { useSettings } from "@/lib/use-settings";
+
+function ReadMoreText({
+  text,
+  className = "",
+  maxLength = 150,
+  lines = 3,
+}: {
+  text: string;
+  className?: string;
+  maxLength?: number;
+  lines?: 2 | 3;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const content = text.trim();
+  const expandable = content.length > maxLength;
+  const lineClampClass = lines === 2 ? "line-clamp-2" : "line-clamp-3";
+
+  if (!content) return null;
+
+  return (
+    <div>
+      <p className={`${className} ${expandable && !expanded ? lineClampClass : ""}`}>{content}</p>
+      {expandable && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+          className="mt-2 inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-bold text-primary transition-colors hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          {expanded ? "عرض أقل" : "اقرأ المزيد"}
+          {expanded ? <ChevronUp className="me-1 h-4 w-4" /> : <ChevronDown className="me-1 h-4 w-4" />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PackageFeatures({ features }: { features: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const items = features.split("\n").map((feature) => feature.trim()).filter(Boolean);
+  return (
+    <div>
+      <ul className="space-y-3 sm:space-y-4">
+        {items.map((feature, index) => (
+          <li
+            key={`${feature}-${index}`}
+            className={`items-start gap-2.5 sm:gap-3 ${index >= 4 && !expanded ? "hidden sm:flex" : "flex"}`}
+          >
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <ReadMoreText text={feature} className="text-sm leading-6 text-muted-foreground sm:text-base" maxLength={105} lines={2} />
+          </li>
+        ))}
+      </ul>
+      {items.length > 4 && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+          className="mt-4 inline-flex min-h-10 items-center rounded-lg px-1 text-sm font-bold text-primary transition-colors hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:hidden"
+        >
+          {expanded ? "عرض مزايا أقل" : `عرض كل المزايا (${items.length})`}
+          {expanded ? <ChevronUp className="me-1 h-4 w-4" /> : <ChevronDown className="me-1 h-4 w-4" />}
+        </button>
+      )}
+    </div>
+  );
+}
 
 function HomeContent() {
   const {
@@ -44,7 +112,7 @@ function HomeContent() {
         </section>
       )}
 
-      <section className="relative overflow-hidden bg-white py-14 sm:py-16 lg:py-20">
+      <section className="relative overflow-hidden bg-white py-10 sm:py-14 lg:py-20">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_25%_50%,rgba(36,99,235,0.10),transparent_55%),radial-gradient(ellipse_at_80%_10%,rgba(245,158,10,0.10),transparent_35%)]" />
         <div className="container relative mx-auto px-4">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
@@ -57,14 +125,14 @@ function HomeContent() {
               <Badge className="mb-5 border border-primary/10 bg-primary/5 px-4 py-1.5 text-sm font-semibold text-primary hover:bg-primary/5">
                 بوابتك للنجاح الرقمي
               </Badge>
-              <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl md:text-5xl lg:text-6xl">
+              <h1 className="text-[1.9rem] font-extrabold leading-[1.25] tracking-tight text-foreground sm:text-4xl sm:leading-tight md:text-5xl lg:text-6xl">
                 ابنِ موقعك الإلكتروني
                 <span className="mt-2 block text-primary">باحترافية وسهولة</span>
               </h1>
-              <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground lg:mx-0">
+              <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:mt-5 sm:text-lg sm:leading-8 lg:mx-0">
                 نصمم ونطور مواقع إلكترونية عصرية ومتوافقة مع جميع الأجهزة لتعزيز حضورك الرقمي ومساعدة أعمالك على النمو.
               </p>
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+              <div className="mt-6 flex flex-col justify-center gap-3 sm:mt-8 sm:flex-row lg:justify-start">
                 <Button
                   asChild
                   size="lg"
@@ -106,14 +174,14 @@ function HomeContent() {
       </section>
 
       {/* Features Section */}
-      <section className="bg-slate-50 py-20">
+      <section className="bg-slate-50 py-12 sm:py-16 lg:py-20">
         <div className="container px-4 mx-auto">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold mb-4">لماذا تختار منصتنا؟</h2>
-            <p className="text-muted-foreground text-lg">نضمن لك تجربة فريدة ومتميزة من خلال مجموعة من المزايا الحصرية التي تلبي كافة احتياجاتك.</p>
+          <div className="mx-auto mb-10 max-w-3xl text-center sm:mb-14">
+            <h2 className="mb-3 text-2xl font-bold sm:mb-4 sm:text-3xl">لماذا تختار منصتنا؟</h2>
+            <p className="text-base leading-7 text-muted-foreground sm:text-lg">نضمن لك تجربة فريدة ومتميزة من خلال مجموعة من المزايا الحصرية التي تلبي كافة احتياجاتك.</p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-7">
             {[
               { icon: MonitorSmartphone, title: "تصميم متجاوب", desc: "مواقع تعمل بكفاءة على جميع الشاشات والأجهزة المحمولة." },
               { icon: Code, title: "كود نظيف وآمن", desc: "استخدام أحدث التقنيات البرمجية لضمان أمان وسرعة الموقع." },
@@ -145,15 +213,15 @@ function HomeContent() {
       </section>
 
       {/* Packages Section */}
-      <section className="relative bg-white py-20">
+      <section className="relative bg-white py-12 sm:py-16 lg:py-20">
         <div className="container px-4 mx-auto relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold mb-4">باقات تناسب جميع الاحتياجات</h2>
-            <p className="text-muted-foreground text-lg">اختر الباقة المناسبة لطبيعة عملك وميزانيتك.</p>
+          <div className="mx-auto mb-10 max-w-3xl text-center sm:mb-14">
+            <h2 className="mb-3 text-2xl font-bold sm:mb-4 sm:text-3xl">باقات تناسب جميع الاحتياجات</h2>
+            <p className="text-base leading-7 text-muted-foreground sm:text-lg">اختر الباقة المناسبة لطبيعة عملك وميزانيتك.</p>
           </div>
 
           {isLoadingPackages ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7">
               {[1, 2, 3].map(i => (
                 <Card key={i} className="animate-pulse motion-reduce:animate-none">
                   <CardHeader className="h-32 bg-muted rounded-t-xl" />
@@ -178,7 +246,7 @@ function HomeContent() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7">
               {activePackages.map((pkg, i) => (
                 <motion.div
                   key={pkg.id}
@@ -188,26 +256,21 @@ function HomeContent() {
                   transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : i * 0.05 }}
                 >
                   <Card className="relative flex h-full flex-col border-border">
-                    <CardHeader className="text-center pb-8 border-b">
-                      <CardTitle className="text-2xl mb-2">{pkg.name}</CardTitle>
-                      <CardDescription className="text-base h-12">{pkg.description}</CardDescription>
-                      <div className="mt-6 flex flex-col items-center justify-center gap-2">
-                        <span className="text-3xl font-bold">{pkg.priceEgp} <span className="text-lg text-muted-foreground font-normal">جنيه 🇪🇬</span></span>
-                        <span className="text-xl font-semibold text-muted-foreground">{pkg.priceSar} <span className="text-base font-normal">ريال 🇸🇦</span></span>
+                    <CardHeader className="border-b pb-6 text-center sm:pb-8">
+                      <CardTitle className="mb-2 text-xl sm:text-2xl">{pkg.name}</CardTitle>
+                      <CardDescription className="w-full text-sm leading-6 sm:text-base">
+                        <ReadMoreText text={pkg.description ?? ""} className="text-muted-foreground" maxLength={90} lines={2} />
+                      </CardDescription>
+                      <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:mt-6">
+                        <span className="text-2xl font-bold sm:text-3xl">{pkg.priceEgp} <span className="text-base font-normal text-muted-foreground sm:text-lg">جنيه 🇪🇬</span></span>
+                        <span className="text-lg font-semibold text-muted-foreground sm:text-xl">{pkg.priceSar} <span className="text-sm font-normal sm:text-base">ريال 🇸🇦</span></span>
                       </div>
                     </CardHeader>
-                    <CardContent className="flex-1 pt-8">
-                      <ul className="space-y-4">
-                        {(pkg.features ?? "").split("\n").filter(Boolean).map((feature, idx) => (
-                          <li key={idx} className="flex items-start gap-3">
-                            <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
-                            <span className="text-muted-foreground">{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
+                    <CardContent className="flex-1 pt-5 sm:pt-7">
+                      <PackageFeatures features={pkg.features ?? ""} />
                     </CardContent>
-                    <CardFooter className="pt-6 border-t mt-auto">
-                      <Button asChild className="h-12 w-full text-base">
+                    <CardFooter className="mt-auto border-t pt-5 sm:pt-6">
+                      <Button asChild className="h-11 w-full rounded-xl text-sm font-bold sm:h-12 sm:text-base">
                         <Link href="/order">
                           اطلب الباقة
                         </Link>
@@ -222,12 +285,12 @@ function HomeContent() {
       </section>
 
       {/* Testimonials Snippet */}
-      <section className="bg-slate-50 py-20">
+      <section className="bg-slate-50 py-12 sm:py-16 lg:py-20">
         <div className="container px-4 mx-auto">
-          <div className="flex justify-between items-end mb-12">
+          <div className="mb-8 flex items-start justify-between gap-3 sm:mb-12 sm:items-end">
             <div>
-              <h2 className="text-3xl font-bold mb-4">ماذا يقول عملاؤنا؟</h2>
-              <p className="text-muted-foreground text-lg">نفخر بثقة عملائنا في خدماتنا.</p>
+              <h2 className="mb-2 text-2xl font-bold sm:mb-4 sm:text-3xl">ماذا يقول عملاؤنا؟</h2>
+              <p className="text-sm leading-6 text-muted-foreground sm:text-lg">نفخر بثقة عملائنا في خدماتنا.</p>
             </div>
             <Button asChild variant="ghost" className="hidden gap-2 sm:flex">
               <Link href="/testimonials">
@@ -237,13 +300,13 @@ function HomeContent() {
           </div>
 
           {isLoadingTestimonials ? (
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
                {[1, 2, 3].map(i => (
                   <Card key={i} className="h-48 animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
                ))}
              </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
                {activeTestimonials.slice(0, 3).map((testimonial, i) => (
                  <motion.div
                    key={testimonial.id}
@@ -253,13 +316,17 @@ function HomeContent() {
                    transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : i * 0.05 }}
                  >
                  <Card className="h-full border-none bg-white">
-                  <CardContent className="p-6">
+                  <CardContent className="p-4 sm:p-6">
                     <div className="mb-4 flex gap-1 text-[#F59F0A]">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star key={i} className={`w-5 h-5 ${i < (testimonial.rating ?? 0) ? 'fill-current' : 'text-muted'}`} />
                       ))}
                     </div>
-                    <p className="text-foreground text-lg mb-6 leading-relaxed line-clamp-3">"{testimonial.comment ?? ""}"</p>
+                    <ReadMoreText
+                      text={`"${testimonial.comment ?? ""}"`}
+                      className="mb-6 text-base leading-7 text-foreground sm:text-lg sm:leading-relaxed"
+                      maxLength={125}
+                    />
                     <div className="flex items-center gap-3 mt-auto">
                       <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xl shrink-0">
                         {(testimonial.clientName ?? "?").charAt(0)}
@@ -280,8 +347,8 @@ function HomeContent() {
             </div>
           )}
           
-          <div className="mt-8 flex justify-center sm:hidden">
-             <Button asChild variant="outline" className="w-full">
+          <div className="mt-6 flex justify-center sm:hidden">
+             <Button asChild variant="outline" className="h-11 w-full rounded-xl">
                <Link href="/testimonials">
                 عرض المزيد
                </Link>
@@ -292,14 +359,14 @@ function HomeContent() {
 
       {/* Contact Section */}
       {(settings?.phone1 || settings?.phone2 || settings?.email || settings?.whatsapp || settings?.address) && (
-        <section className="bg-white py-20">
+        <section className="bg-white py-12 sm:py-16 lg:py-20">
           <div className="container px-4 mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <h2 className="text-3xl font-bold mb-4">تواصل معنا</h2>
-              <p className="text-muted-foreground text-lg">نحن هنا للإجابة على استفساراتك في أي وقت.</p>
+            <div className="mx-auto mb-9 max-w-2xl text-center sm:mb-12">
+              <h2 className="mb-3 text-2xl font-bold sm:mb-4 sm:text-3xl">تواصل معنا</h2>
+              <p className="text-base leading-7 text-muted-foreground sm:text-lg">نحن هنا للإجابة على استفساراتك في أي وقت.</p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
+            <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-6">
               {settings?.phone1 && (
                 <motion.a
                   href={`tel:${settings.phone1}`}
@@ -410,15 +477,15 @@ function HomeContent() {
       )}
 
       {/* CTA Section */}
-      <section className="relative overflow-hidden py-20">
+      <section className="relative overflow-hidden py-12 sm:py-16 lg:py-20">
         <div className="absolute inset-0 bg-primary" />
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay" />
-        <div className="container px-4 mx-auto relative z-10 text-center">
-          <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground mb-6">جاهز لإطلاق موقعك؟</h2>
-          <p className="text-primary-foreground/80 text-xl mb-10 max-w-2xl mx-auto">
+        <div className="container relative z-10 mx-auto px-4 text-center">
+          <h2 className="mb-4 text-2xl font-bold text-primary-foreground sm:mb-6 sm:text-3xl md:text-5xl">جاهز لإطلاق موقعك؟</h2>
+          <p className="mx-auto mb-7 max-w-2xl text-base leading-7 text-primary-foreground/80 sm:mb-10 sm:text-xl sm:leading-8">
             انضم إلى المئات من أصحاب الأعمال الذين حققوا نجاحاً باهراً من خلال مواقعهم الإلكترونية الاحترافية.
           </p>
-          <Button asChild size="lg" className="h-14 rounded-xl border-[#F59F0A] bg-[#F59F0A] px-10 text-base font-bold text-slate-950 shadow-lg hover:border-[#e89100] hover:bg-[#e89100]">
+          <Button asChild size="lg" className="h-12 w-full rounded-xl border-[#F59F0A] bg-[#F59F0A] px-6 text-base font-bold text-slate-950 shadow-lg hover:border-[#e89100] hover:bg-[#e89100] sm:h-14 sm:w-auto sm:px-10">
             <Link href="/order">
               ابدأ الآن بطلب موقعك
             </Link>
