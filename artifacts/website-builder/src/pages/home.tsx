@@ -138,7 +138,7 @@ function HomeContent() {
               <Badge className="mb-5 border border-primary/10 bg-primary/5 px-4 py-1.5 text-sm font-semibold text-primary hover:bg-primary/5">
                 بوابتك للنجاح الرقمي
               </Badge>
-              <h1 className="text-[1.9rem] font-extrabold leading-[1.25] tracking-tight text-foreground sm:text-4xl sm:leading-tight md:text-5xl lg:text-6xl">
+              <h1 className="text-[clamp(1.875rem,9vw,2.125rem)] font-extrabold leading-[1.2] tracking-tight text-foreground sm:leading-tight md:text-5xl lg:text-6xl">
                 ابنِ موقعك الإلكتروني
                 <span className="mt-2 block text-primary">باحترافية وسهولة</span>
               </h1>
