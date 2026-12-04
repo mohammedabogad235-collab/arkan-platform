@@ -9,6 +9,7 @@ import { FaFacebookF, FaInstagram, FaTwitter, FaWhatsapp } from "react-icons/fa"
 import { motion, useReducedMotion } from "framer-motion";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { useSettings } from "@/lib/use-settings";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 function ReadMoreText({
   text,
@@ -21,7 +22,6 @@ function ReadMoreText({
   maxLength?: number;
   lines?: 2 | 3;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const content = text.trim();
   const expandable = content.length > maxLength;
   const lineClampClass = lines === 2 ? "line-clamp-2" : "line-clamp-3";
@@ -30,17 +30,30 @@ function ReadMoreText({
 
   return (
     <div>
-      <p className={`${className} ${expandable && !expanded ? lineClampClass : ""}`}>{content}</p>
+      <p className={`${className} ${expandable ? lineClampClass : ""}`}>{content}</p>
       {expandable && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((current) => !current)}
-          className="mt-2 inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-bold text-primary transition-colors hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          {expanded ? "عرض أقل" : "اقرأ المزيد"}
-          {expanded ? <ChevronUp className="me-1 h-4 w-4" /> : <ChevronDown className="me-1 h-4 w-4" />}
-        </button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              className="mt-2 inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-bold text-primary transition-colors hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              اقرأ المزيد
+              <ChevronDown className="me-1 h-4 w-4" />
+            </button>
+          </DialogTrigger>
+          <DialogContent
+            dir="rtl"
+            className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl p-5 sm:max-w-xl sm:p-6"
+          >
+            <DialogHeader className="pr-10 text-right">
+              <DialogTitle>النص الكامل</DialogTitle>
+              <DialogDescription className="max-h-[65dvh] overflow-y-auto whitespace-normal rounded-xl bg-muted/40 p-4 text-right text-base leading-7 text-foreground">
+                {content}
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
