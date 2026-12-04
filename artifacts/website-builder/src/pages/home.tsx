@@ -372,14 +372,19 @@ function HomeContent() {
 
       {/* Contact Section */}
       {(settings?.phone1 || settings?.phone2 || settings?.email || settings?.whatsapp || settings?.address) && (
-        <section className="bg-white py-12 sm:py-16 lg:py-20">
-          <div className="container px-4 mx-auto">
-            <div className="mx-auto mb-9 max-w-2xl text-center sm:mb-12">
-              <h2 className="mb-3 text-2xl font-bold sm:mb-4 sm:text-3xl">تواصل معنا</h2>
-              <p className="text-base leading-7 text-muted-foreground sm:text-lg">نحن هنا للإجابة على استفساراتك في أي وقت.</p>
+        <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-white py-14 sm:py-16 lg:py-20">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_at_top,rgba(36,99,235,0.12),transparent_70%)]" />
+          <div className="container relative mx-auto px-4">
+            <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
+              <span className="mb-3 inline-flex rounded-full border border-primary/15 bg-white px-3 py-1 text-xs font-bold text-primary shadow-sm">
+                نحن هنا لمساعدتك
+              </span>
+              <h2 className="mb-3 text-2xl font-extrabold sm:text-3xl">تواصل معنا</h2>
+              <div aria-hidden="true" className="mx-auto mb-3 h-1 w-12 rounded-full bg-primary" />
+              <p className="text-sm leading-6 text-muted-foreground sm:text-lg sm:leading-7">اختر الطريقة الأنسب لك، وفريقنا جاهز للرد على استفساراتك.</p>
             </div>
 
-            <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+            <div className="mx-auto grid max-w-6xl grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {settings?.phone1 && (
                 <motion.a
                   href={`tel:${settings.phone1}`}
@@ -387,15 +392,15 @@ function HomeContent() {
                   whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: prefersReducedMotion ? 0 : 0.3 }}
-                  className="flex flex-col items-center gap-3 p-6 bg-background rounded-2xl border shadow-sm hover:shadow-md transition-shadow text-center group"
+                  className="group flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg sm:min-h-40 sm:gap-4 sm:p-5"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                    <Phone className="w-6 h-6" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-4 ring-primary/5 transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:h-12 sm:w-12">
+                    <Phone className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">هاتف</p>
-                    <p className="font-semibold" dir="ltr">{settings.phone1}</p>
-                    {settings.phone2 && <p className="font-semibold text-sm text-muted-foreground mt-0.5" dir="ltr">{settings.phone2}</p>}
+                  <div className="min-w-0">
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">هاتف</p>
+                    <p className="break-words text-sm font-bold text-foreground sm:text-base" dir="ltr">{settings.phone1}</p>
+                    {settings.phone2 && <p className="mt-0.5 break-words text-xs font-semibold text-muted-foreground sm:text-sm" dir="ltr">{settings.phone2}</p>}
                   </div>
                 </motion.a>
               )}
@@ -409,14 +414,14 @@ function HomeContent() {
                   whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : 0.05 }}
-                  className="flex flex-col items-center gap-3 rounded-2xl border bg-white p-6 text-center shadow-sm transition-shadow hover:shadow-md group"
+                  className="group flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#25D366]/40 hover:shadow-lg sm:min-h-40 sm:gap-4 sm:p-5"
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#25D366]/10 text-[#25D366] transition-colors group-hover:bg-[#25D366]/15">
-                    <FaWhatsapp aria-hidden="true" className="h-6 w-6" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#25D366]/10 text-[#25D366] ring-4 ring-[#25D366]/5 transition-colors group-hover:bg-[#25D366]/15 sm:h-12 sm:w-12">
+                    <FaWhatsapp aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">واتساب</p>
-                    <p className="font-semibold" dir="ltr">{settings.whatsapp}</p>
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">واتساب</p>
+                    <p className="break-words text-sm font-bold text-foreground sm:text-base" dir="ltr">{settings.whatsapp}</p>
                   </div>
                 </motion.a>
               )}
@@ -428,14 +433,21 @@ function HomeContent() {
                   whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : 0.1 }}
-                  className="flex flex-col items-center gap-3 p-6 bg-background rounded-2xl border shadow-sm hover:shadow-md transition-shadow text-center group"
+                  className="group flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg sm:min-h-40 sm:gap-4 sm:p-5"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                    <Mail className="w-6 h-6" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-4 ring-primary/5 transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:h-12 sm:w-12">
+                    <Mail className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">البريد الإلكتروني</p>
-                    <p className="font-semibold text-sm break-all">{settings.email}</p>
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">البريد الإلكتروني</p>
+                    <p className="text-xs font-bold leading-4 text-foreground sm:text-sm" dir="ltr">
+                      {settings.email.split(/([.@])/).map((part, index) => (
+                        <span key={index}>
+                          {part}
+                          {(part === "." || part === "@") && <wbr />}
+                        </span>
+                      ))}
+                    </p>
                   </div>
                 </motion.a>
               )}
@@ -446,14 +458,14 @@ function HomeContent() {
                   whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: prefersReducedMotion ? 0 : 0.3, delay: prefersReducedMotion ? 0 : 0.15 }}
-                  className="flex flex-col items-center gap-3 p-6 bg-background rounded-2xl border shadow-sm text-center"
+                  className="flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-center shadow-sm sm:min-h-40 sm:gap-4 sm:p-5"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <MapPin className="w-6 h-6" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-4 ring-primary/5 sm:h-12 sm:w-12">
+                    <MapPin className="h-5 w-5 sm:h-6 sm:w-6" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">العنوان</p>
-                    <p className="font-semibold text-sm leading-relaxed">{settings.address}</p>
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">العنوان</p>
+                    <p className="text-xs font-bold leading-relaxed text-foreground sm:text-sm">{settings.address}</p>
                   </div>
                 </motion.div>
               )}
@@ -461,28 +473,31 @@ function HomeContent() {
 
             {/* Social Links */}
             {(settings?.facebookUrl || settings?.instagramUrl || settings?.twitterUrl) && (
-              <div className="flex justify-center gap-4 mt-10">
-                {settings.facebookUrl && (
-                  <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer"
-                    aria-label="فيسبوك"
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border bg-white text-[#1877f2] shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
-                    <FaFacebookF aria-hidden="true" className="h-5 w-5" />
-                  </a>
-                )}
-                {settings.instagramUrl && (
-                  <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer"
-                    aria-label="إنستغرام"
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border bg-white text-[#E1306C] shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
-                    <FaInstagram aria-hidden="true" className="h-5 w-5" />
-                  </a>
-                )}
-                {settings.twitterUrl && (
-                  <a href={settings.twitterUrl} target="_blank" rel="noopener noreferrer"
-                    aria-label="تويتر"
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border bg-white text-foreground shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
-                    <FaTwitter aria-hidden="true" className="h-5 w-5" />
-                  </a>
-                )}
+              <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:mt-9 sm:flex-row sm:gap-4">
+                <p className="text-sm font-semibold text-muted-foreground">تابعنا على منصات التواصل</p>
+                <div className="flex items-center gap-2">
+                  {settings.facebookUrl && (
+                    <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer"
+                      aria-label="فيسبوك"
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-[#1877f2] shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                      <FaFacebookF aria-hidden="true" className="h-5 w-5" />
+                    </a>
+                  )}
+                  {settings.instagramUrl && (
+                    <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer"
+                      aria-label="إنستغرام"
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-[#E1306C] shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                      <FaInstagram aria-hidden="true" className="h-5 w-5" />
+                    </a>
+                  )}
+                  {settings.twitterUrl && (
+                    <a href={settings.twitterUrl} target="_blank" rel="noopener noreferrer"
+                      aria-label="تويتر"
+                      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-foreground shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                      <FaTwitter aria-hidden="true" className="h-5 w-5" />
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>
