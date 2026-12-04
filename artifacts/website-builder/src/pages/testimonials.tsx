@@ -132,12 +132,11 @@ export default function Testimonials() {
             <CardContent className="p-8">
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-1.5">
-                  <Label>الاسم</Label>
+                  <Label>الاسم (من حسابك)</Label>
                   <Input
-                    value={form.clientName}
-                    onChange={e => setForm(f => ({ ...f, clientName: e.target.value }))}
-                    placeholder="اسمك الكامل"
-                    required
+                    value={user?.fullName || form.clientName}
+                    disabled
+                    aria-label="الاسم المرتبط بحسابك"
                   />
                 </div>
 

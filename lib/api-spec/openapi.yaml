@@ -472,6 +472,25 @@ paths:
         "204":
           description: Deleted
 
+  /testimonials/mine:
+    get:
+      operationId: getMyTestimonial
+      tags: [testimonials]
+      summary: List the authenticated client's testimonials
+      responses:
+        "200":
+          description: All testimonials submitted by the authenticated client
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  testimonials:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Testimonial"
+                required: [testimonials]
+
   /testimonials:
     get:
       operationId: listTestimonials
@@ -490,7 +509,7 @@ paths:
     post:
       operationId: createTestimonial
       tags: [testimonials]
-      summary: Create testimonial (admin)
+      summary: Submit testimonial (client) or create one (admin)
       requestBody:
         required: true
         content:
