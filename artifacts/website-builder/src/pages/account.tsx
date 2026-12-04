@@ -225,80 +225,141 @@ export default function AccountDashboard() {
         </section>
 
         <section aria-labelledby="account-review-title">
-          <Card className="overflow-hidden rounded-2xl border-slate-200/80 shadow-sm">
-            <div className="border-b px-5 py-5 sm:px-6">
-              <h2 id="account-review-title" className="text-lg font-bold text-slate-900">رأيك يهمنا</h2>
-              <p className="mt-1 text-sm text-muted-foreground">شاركنا تجربتك مع أركان، وسيظهر رأيك بعد مراجعته.</p>
-            </div>
-            <CardContent className="p-5 sm:p-6">
-              {isLoadingMyTestimonials ? (
-                <div className="h-28 animate-pulse rounded-xl bg-slate-100" aria-label="جارٍ تحميل تقييمك" />
-              ) : myTestimonialsError ? (
-                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                  تعذر تحميل تقييماتك السابقة. حدّث الصفحة أو تواصل مع الدعم.
+          <Card className="overflow-hidden rounded-[1.75rem] border-slate-200 shadow-sm">
+            <div className="relative isolate overflow-hidden bg-gradient-to-l from-slate-950 via-[#10234a] to-blue-800 px-5 py-6 text-white sm:px-7">
+              <div className="pointer-events-none absolute -left-10 -top-20 -z-10 h-48 w-48 rounded-full bg-amber-300/15 blur-3xl" />
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-amber-300">
+                  <Star className="h-6 w-6 fill-current" />
                 </div>
-              ) : (
-                <div className="space-y-5">
-                  {myTestimonials.length > 0 && (
-                    <div className="space-y-3">
-                      <h3 className="font-semibold text-slate-800">تقييماتك السابقة</h3>
+                <div>
+                  <h2 id="account-review-title" className="text-xl font-extrabold">تقييماتك وآراؤك</h2>
+                  <p className="mt-1 text-sm text-blue-100/80">شارك تجربتك، وتابع حالة تقييماتك من مكان واحد.</p>
+                </div>
+              </div>
+            </div>
+
+            <CardContent className="p-0">
+              <div className="grid lg:grid-cols-2">
+                <div className="space-y-4 p-5 sm:p-7">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-slate-900">تقييماتك السابقة</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">كل تقييم يظهر بعد مراجعته.</p>
+                    </div>
+                    {myTestimonials.length > 0 && (
+                      <Badge variant="outline" className="rounded-full border-blue-200 bg-blue-50 px-3 text-blue-800">
+                        {myTestimonials.length} تقييم
+                      </Badge>
+                    )}
+                  </div>
+
+                  {isLoadingMyTestimonials ? (
+                    <div className="space-y-3" aria-label="جارٍ تحميل تقييماتك">
+                      <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+                      <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+                    </div>
+                  ) : myTestimonialsError ? (
+                    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                      تعذر تحميل تقييماتك السابقة. حدّث الصفحة أو تواصل مع الدعم.
+                    </div>
+                  ) : myTestimonials.length > 0 ? (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                       {myTestimonials.map((testimonial) => (
-                        <article key={testimonial.id} className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 sm:p-5">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex gap-1" aria-label={`تقييم ${testimonial.rating} من 5`}>
+                        <article key={testimonial.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex gap-0.5" aria-label={`تقييم ${testimonial.rating} من 5`}>
                               {[1, 2, 3, 4, 5].map((value) => (
-                                <Star key={value} className={`h-5 w-5 ${value <= testimonial.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
+                                <Star key={value} className={`h-4 w-4 ${value <= testimonial.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
                               ))}
                             </div>
-                            <Badge variant="outline" className={testimonial.isActive
+                            <Badge variant="outline" className={`rounded-full px-2.5 text-xs ${testimonial.isActive
                               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-amber-200 bg-amber-50 text-amber-700"}
+                              : "border-amber-200 bg-amber-50 text-amber-700"}`}
                             >
                               {testimonial.isActive ? "منشور" : "قيد المراجعة"}
                             </Badge>
                           </div>
-                          <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-800">{testimonial.comment}</p>
-                          <p className="mt-3 text-xs text-muted-foreground">الاسم مأخوذ من حسابك: {testimonial.clientName}</p>
+                          <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-800">{testimonial.comment}</p>
+                          <p className="mt-3 border-t border-slate-200 pt-2 text-xs text-muted-foreground">
+                            الاسم من حسابك: <span className="font-semibold text-slate-700">{testimonial.clientName}</span>
+                          </p>
                         </article>
                       ))}
                     </div>
-                  )}
-                  <form onSubmit={handleReviewSubmit} className="space-y-4 border-t pt-5">
-                    <p className="text-sm font-medium text-slate-700">تقييمك للخدمة</p>
-                    <p className="text-xs text-muted-foreground">سيُسجل التقييم باسم حسابك: <strong>{user?.fullName}</strong></p>
-                    <div className="flex gap-1" role="group" aria-label="اختر تقييمًا من نجمة إلى خمس نجوم">
-                      {[1, 2, 3, 4, 5].map((value) => (
-                        <button
-                          key={value}
-                          type="button"
-                          aria-label={`${value} من 5`}
-                          aria-pressed={rating === value}
-                          onClick={() => setRating(value)}
-                          className="rounded-md p-1 transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                        >
-                          <Star className={`h-7 w-7 ${value <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
-                        </button>
-                      ))}
+                  ) : (
+                    <div className="flex min-h-36 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-7 text-center">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                        <Star className="h-5 w-5" />
+                      </div>
+                      <p className="mt-3 font-semibold text-slate-800">لسه ما أرسلتش تقييم</p>
+                      <p className="mt-1 text-sm text-muted-foreground">يسعدنا نعرف رأيك في تجربتك مع أركان.</p>
                     </div>
+                  )}
+                </div>
+
+                <div className="border-t bg-gradient-to-bl from-blue-50/70 via-white to-amber-50/50 p-5 sm:p-7 lg:border-r lg:border-t-0">
+                  <form onSubmit={handleReviewSubmit} className="space-y-5">
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-900">شاركنا رأيك</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">تقييمك يساعدنا على تحسين خدماتنا.</p>
+                    </div>
+
+                    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-sm">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-800">
+                        {user?.fullName?.trim().charAt(0) || "؟"}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">سيُسجل التقييم باسم حسابك</p>
+                        <p className="truncate font-semibold text-slate-900">{user?.fullName}</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-sm font-semibold text-slate-800">كم تقيّم تجربتك؟</p>
+                      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="اختر تقييمًا من نجمة إلى خمس نجوم">
+                        {[1, 2, 3, 4, 5].map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-label={`${value} من 5`}
+                            aria-pressed={rating === value}
+                            onClick={() => setRating(value)}
+                            className={`flex h-11 w-11 items-center justify-center rounded-xl border transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                              value <= rating
+                                ? "border-amber-300 bg-amber-50 text-amber-500 shadow-sm"
+                                : "border-slate-200 bg-white text-slate-300 hover:border-amber-200 hover:text-amber-400"
+                            }`}
+                          >
+                            <Star className={`h-5 w-5 ${value <= rating ? "fill-current" : ""}`} />
+                          </button>
+                        ))}
+                        <span className="me-1 text-sm font-medium text-slate-600">
+                          {["", "ضعيف", "مقبول", "جيد", "جيد جدًا", "ممتاز"][rating]}
+                        </span>
+                      </div>
+                    </div>
+
                     <Textarea
                       value={review}
                       onChange={(event) => setReview(event.target.value)}
-                      placeholder="اكتب رأيك عن تجربتك معنا..."
+                      placeholder="احكِ لنا عن تجربتك..."
                       rows={4}
                       maxLength={2000}
                       required
-                      className="resize-y"
+                      className="min-h-32 resize-y rounded-xl border-slate-200 bg-white shadow-sm focus-visible:ring-primary"
                     />
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <p className="text-xs text-muted-foreground">سيظهر التقييم بعد مراجعته من فريقنا.</p>
-                      <Button type="submit" className="rounded-xl" disabled={createTestimonial.isPending || !review.trim()}>
+
+                    <div className="space-y-3">
+                      <p className="text-xs leading-5 text-muted-foreground">سيظهر رأيك للزوار بعد مراجعته من فريقنا.</p>
+                      <Button type="submit" className="h-12 w-full rounded-xl bg-slate-950 font-semibold text-white shadow-sm hover:bg-blue-950" disabled={createTestimonial.isPending || !review.trim()}>
                         <Send className="ms-2 h-4 w-4" />
                         {createTestimonial.isPending ? "جارٍ الإرسال..." : "إرسال التقييم"}
                       </Button>
                     </div>
                   </form>
                 </div>
-              )}
+              </div>
             </CardContent>
           </Card>
         </section>
