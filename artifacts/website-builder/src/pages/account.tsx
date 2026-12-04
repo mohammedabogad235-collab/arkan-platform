@@ -1,10 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { useListOrders } from "@workspace/api-client-react";
+import { useCreateTestimonial, useListOrders } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
+import { apiFetchJson } from "@/lib/api-fetch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -13,11 +17,22 @@ import {
   Clock3,
   MessageCircle,
   Plus,
+  Send,
   ShoppingBag,
   Sparkles,
+  Star,
 } from "lucide-react";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
+
+type AccountTestimonial = {
+  id: number;
+  clientName: string;
+  comment: string;
+  rating: number;
+  isActive: boolean;
+  createdAt: string;
+};
 
 function orderStatus(status: string) {
   if (status === "completed") return { label: "مكتمل", style: "border-emerald-200 bg-emerald-50 text-emerald-700" };
@@ -32,6 +47,22 @@ function orderStatus(status: string) {
 export default function AccountDashboard() {
   const { user } = useAuth();
   const { data, isLoading, error } = useListOrders();
+  const [review, setReview] = useState("");
+  const [rating, setRating] = useState(5);
+  const createTestimonial = useCreateTestimonial();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const myTestimonialsQueryKey = ["my-testimonials", user?.id] as const;
+  const {
+    data: myTestimonialsData,
+    isLoading: isLoadingMyTestimonials,
+    error: myTestimonialsError,
+  } = useQuery({
+    queryKey: myTestimonialsQueryKey,
+    queryFn: () => apiFetchJson<{ testimonials: AccountTestimonial[] }>("/api/testimonials/mine"),
+    enabled: Boolean(user?.id),
+  });
+  const myTestimonials = myTestimonialsData?.testimonials ?? [];
   const orders = Array.isArray(data) ? data : [];
   const recentOrders = useMemo(
     () => [...orders].sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime()).slice(0, 3),
@@ -39,6 +70,28 @@ export default function AccountDashboard() {
   );
   const inProgressCount = orders.filter((order) => ["in_progress", "started", "processing"].includes(order.status)).length;
   const completedCount = orders.filter((order) => order.status === "completed").length;
+
+  const handleReviewSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const comment = review.trim();
+    if (!comment) return;
+
+    createTestimonial.mutate(
+      { data: { clientName: user?.fullName ?? "", rating, comment, isActive: false } },
+      {
+        onSuccess: (testimonial) => {
+          queryClient.setQueryData<{ testimonials: AccountTestimonial[] }>(
+            myTestimonialsQueryKey,
+            (current) => ({ testimonials: [...(current?.testimonials ?? []), testimonial] }),
+          );
+          setReview("");
+        },
+        onError: () => {
+          toast({ variant: "destructive", title: "تعذر إرسال رأيك", description: "حاول مرة أخرى بعد قليل." });
+        },
+      },
+    );
+  };
 
   return (
     <div className="min-h-full bg-slate-50 px-4 py-6 sm:px-6 sm:py-10" dir="rtl">
@@ -169,6 +222,85 @@ export default function AccountDashboard() {
               </CardContent>
             </Card>
           </div>
+        </section>
+
+        <section aria-labelledby="account-review-title">
+          <Card className="overflow-hidden rounded-2xl border-slate-200/80 shadow-sm">
+            <div className="border-b px-5 py-5 sm:px-6">
+              <h2 id="account-review-title" className="text-lg font-bold text-slate-900">رأيك يهمنا</h2>
+              <p className="mt-1 text-sm text-muted-foreground">شاركنا تجربتك مع أركان، وسيظهر رأيك بعد مراجعته.</p>
+            </div>
+            <CardContent className="p-5 sm:p-6">
+              {isLoadingMyTestimonials ? (
+                <div className="h-28 animate-pulse rounded-xl bg-slate-100" aria-label="جارٍ تحميل تقييمك" />
+              ) : myTestimonialsError ? (
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                  تعذر تحميل تقييماتك السابقة. حدّث الصفحة أو تواصل مع الدعم.
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {myTestimonials.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-semibold text-slate-800">تقييماتك السابقة</h3>
+                      {myTestimonials.map((testimonial) => (
+                        <article key={testimonial.id} className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 sm:p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex gap-1" aria-label={`تقييم ${testimonial.rating} من 5`}>
+                              {[1, 2, 3, 4, 5].map((value) => (
+                                <Star key={value} className={`h-5 w-5 ${value <= testimonial.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
+                              ))}
+                            </div>
+                            <Badge variant="outline" className={testimonial.isActive
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-amber-200 bg-amber-50 text-amber-700"}
+                            >
+                              {testimonial.isActive ? "منشور" : "قيد المراجعة"}
+                            </Badge>
+                          </div>
+                          <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-800">{testimonial.comment}</p>
+                          <p className="mt-3 text-xs text-muted-foreground">الاسم مأخوذ من حسابك: {testimonial.clientName}</p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                  <form onSubmit={handleReviewSubmit} className="space-y-4 border-t pt-5">
+                    <p className="text-sm font-medium text-slate-700">تقييمك للخدمة</p>
+                    <p className="text-xs text-muted-foreground">سيُسجل التقييم باسم حسابك: <strong>{user?.fullName}</strong></p>
+                    <div className="flex gap-1" role="group" aria-label="اختر تقييمًا من نجمة إلى خمس نجوم">
+                      {[1, 2, 3, 4, 5].map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-label={`${value} من 5`}
+                          aria-pressed={rating === value}
+                          onClick={() => setRating(value)}
+                          className="rounded-md p-1 transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          <Star className={`h-7 w-7 ${value <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />
+                        </button>
+                      ))}
+                    </div>
+                    <Textarea
+                      value={review}
+                      onChange={(event) => setReview(event.target.value)}
+                      placeholder="اكتب رأيك عن تجربتك معنا..."
+                      rows={4}
+                      maxLength={2000}
+                      required
+                      className="resize-y"
+                    />
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs text-muted-foreground">سيظهر التقييم بعد مراجعته من فريقنا.</p>
+                      <Button type="submit" className="rounded-xl" disabled={createTestimonial.isPending || !review.trim()}>
+                        <Send className="ms-2 h-4 w-4" />
+                        {createTestimonial.isPending ? "جارٍ الإرسال..." : "إرسال التقييم"}
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </section>
       </div>
     </div>
