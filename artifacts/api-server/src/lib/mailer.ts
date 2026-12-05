@@ -431,6 +431,9 @@ export async function sendAdminLoginOtpEmail(to: string, otp: string, name?: str
 
 function currencyLabel(currency: string): string { return currency === "SAR" ? "ر.س" : "ج.م"; }
 function money(value: number, currency: string): string { return `${Math.round(value).toLocaleString("ar-EG")} ${currencyLabel(currency)}`; }
+function discountedAmount(totalAmount: number, discountAmount = 0): number {
+  return Math.max(0, totalAmount - discountAmount);
+}
 
 export async function sendOrderReceivedEmail(to: string, name: string, orderId: number, siteName: string) {
   const safeSiteName = escapeHtml(siteName);
@@ -448,8 +451,10 @@ export async function sendOrderReceivedEmail(to: string, name: string, orderId: 
   await sendEmail({ to, subject: `تأكيد استلام الطلب #${orderId} - أركان`, html });
 }
 
-export async function sendOrderPaymentApprovedEmail(opts: { to: string; name: string; orderId: number; siteName: string; totalAmount: number; depositPercentage: number; currency: string; paymentMethodName?: string | null; paymentMethodDetails?: string | null; }) {
-  const depositAmount = (opts.totalAmount * opts.depositPercentage) / 100;
+export async function sendOrderPaymentApprovedEmail(opts: { to: string; name: string; orderId: number; siteName: string; totalAmount: number; discountAmount?: number | null; depositPercentage: number; currency: string; paymentMethodName?: string | null; paymentMethodDetails?: string | null; }) {
+  const discountAmount = Math.min(Math.max(0, opts.totalAmount), Math.max(0, opts.discountAmount ?? 0));
+  const amountAfterDiscount = discountedAmount(opts.totalAmount, discountAmount);
+  const depositAmount = Math.round((amountAfterDiscount * opts.depositPercentage) / 100);
   const safeSiteName = escapeHtml(opts.siteName);
   const safePaymentMethodName = opts.paymentMethodName ? escapeHtml(opts.paymentMethodName) : "";
   const paymentDetailsHtml = formatMultilineText(opts.paymentMethodDetails);
@@ -457,10 +462,11 @@ export async function sendOrderPaymentApprovedEmail(opts: { to: string; name: st
   const title = `تمت الموافقة على طلبك`;
   const content = `
     <p>أهلاً بك يا ${safeName(opts.name)}،</p>
-    <p>يسعدنا إخبارك بأنه تمت مراجعة طلبك والموافقة عليه. للبدء الفوري في التنفيذ، يرجى سداد <strong>الدفعة المقدمة</strong>.</p>
+    <p>يسعدنا إخبارك بأنه تمت مراجعة طلبك والموافقة عليه. يرجى سداد <strong>الدفعة المقدمة بعد تطبيق الخصم</strong> للبدء في التنفيذ.</p>
     <div class="panel">
       <p style="margin:0 0 8px;"><strong>رقم الطلب:</strong> #${opts.orderId} | <strong>المشروع:</strong> ${safeSiteName}</p>
-      <p style="margin:0 0 8px;"><strong>إجمالي التكلفة:</strong> ${money(opts.totalAmount, opts.currency)}</p>
+      ${discountAmount > 0 ? `<p style="margin:0 0 8px;"><strong>السعر الأصلي:</strong> ${money(opts.totalAmount, opts.currency)}</p><p style="margin:0 0 8px; color:#7c3aed;"><strong>قيمة الخصم:</strong> − ${money(discountAmount, opts.currency)}</p>` : ""}
+      <p style="margin:0 0 8px;"><strong>${discountAmount > 0 ? "الإجمالي بعد الخصم" : "إجمالي التكلفة"}:</strong> ${money(amountAfterDiscount, opts.currency)}</p>
       <p style="margin:0; color:#0ea5e9; font-weight:800;"><strong>الدفعة المطلوبة الآن (${opts.depositPercentage}%):</strong> ${money(depositAmount, opts.currency)}</p>
     </div>
     <div class="payment-box">
@@ -473,20 +479,29 @@ export async function sendOrderPaymentApprovedEmail(opts: { to: string; name: st
   await sendEmail({ to: opts.to, subject: `تم اعتماد الطلب #${opts.orderId} — تفاصيل الدفع`, html });
 }
 
-export async function sendOrderInProgressPaymentDetailsEmail(opts: { to: string; name: string; orderId: number; siteName: string; totalAmount?: number | null; depositPercentage?: number | null; currency: string; paymentMethodName?: string | null; paymentMethodDetails?: string | null; }) {
+export async function sendOrderInProgressPaymentDetailsEmail(opts: { to: string; name: string; orderId: number; siteName: string; totalAmount?: number | null; discountAmount?: number | null; depositPercentage?: number | null; currency: string; paymentMethodName?: string | null; paymentMethodDetails?: string | null; }) {
   const safeSiteName = escapeHtml(opts.siteName);
   const safePaymentMethodName = opts.paymentMethodName ? escapeHtml(opts.paymentMethodName) : "";
   const paymentDetailsHtml = formatMultilineText(opts.paymentMethodDetails);
   const depositPercentage = opts.depositPercentage ?? 50;
-  const depositAmount = typeof opts.totalAmount === "number" ? (opts.totalAmount * depositPercentage) / 100 : null;
+  const discountAmount = typeof opts.totalAmount === "number"
+    ? Math.min(Math.max(0, opts.totalAmount), Math.max(0, opts.discountAmount ?? 0))
+    : 0;
+  const amountAfterDiscount = typeof opts.totalAmount === "number"
+    ? discountedAmount(opts.totalAmount, discountAmount)
+    : null;
+  const depositAmount = amountAfterDiscount !== null
+    ? Math.round((amountAfterDiscount * depositPercentage) / 100)
+    : null;
 
   const title = `طلبك الآن قيد التنفيذ`;
   const content = `
     <p>أهلاً بك يا ${safeName(opts.name)}،</p>
-    <p>تم تحديث حالة مشروعك إلى <strong>قيد التنفيذ</strong>. لتجنب أي تأخير في سير العمل، نرجو منك إتمام عملية الدفع عبر البيانات الموضحة أدناه.</p>
+    <p>تم تحديث حالة مشروعك إلى <strong>قيد التنفيذ</strong>. ${discountAmount > 0 ? "المبالغ الموضحة أدناه محسوبة بعد تطبيق الخصم." : "لتجنب أي تأخير في سير العمل، نرجو منك إتمام عملية الدفع."}</p>
     <div class="panel">
       <p style="margin:0 0 8px;"><strong>رقم الطلب:</strong> #${opts.orderId} | <strong>المشروع:</strong> ${safeSiteName}</p>
-      ${typeof opts.totalAmount === "number" ? `<p style="margin:0 0 8px;"><strong>الإجمالي:</strong> ${money(opts.totalAmount, opts.currency)}</p>` : ""}
+      ${typeof opts.totalAmount === "number" && discountAmount > 0 ? `<p style="margin:0 0 8px;"><strong>السعر الأصلي:</strong> ${money(opts.totalAmount, opts.currency)}</p><p style="margin:0 0 8px; color:#7c3aed;"><strong>قيمة الخصم:</strong> − ${money(discountAmount, opts.currency)}</p>` : ""}
+      ${amountAfterDiscount !== null ? `<p style="margin:0 0 8px;"><strong>${discountAmount > 0 ? "الإجمالي بعد الخصم" : "الإجمالي"}:</strong> ${money(amountAfterDiscount, opts.currency)}</p>` : ""}
       ${depositAmount !== null ? `<p style="margin:0; color:#10b981; font-weight:800;"><strong>المطلوب سداده الآن:</strong> ${money(depositAmount, opts.currency)}</p>` : ""}
     </div>
     <div class="payment-box">

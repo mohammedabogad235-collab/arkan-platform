@@ -599,7 +599,7 @@ export default function MyOrders() {
                   fullyDiscounted ? (
                     <div className="px-6 py-4 border-b bg-emerald-50 text-emerald-800 text-sm flex items-start gap-3">
                       <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-                      <span>غطّى كوبون الخصم كامل قيمة الطلب. لا توجد دفعة مستحقة، ولن تحتاج إلى إرسال بيانات تحويل.</span>
+                      <span>أنت عميل مميز! غطّى كوبون الخصم كامل قيمة المشروع، ولا توجد أي مبالغ للدفع أو حاجة لإرسال بيانات تحويل. سيبدأ فريقنا العمل على مشروعك قريباً.</span>
                     </div>
                   ) : receiptUploaded ? (
                     <div className="px-6 py-3 border-b text-sm flex items-start gap-3 bg-green-50 text-green-800">
@@ -855,7 +855,11 @@ export default function MyOrders() {
                               </div>
                               {fullyDiscounted ? (
                                 <div className="rounded-lg bg-emerald-50 px-2 py-2 text-emerald-700 font-semibold">
-                                  لا توجد دفعة مستحقة — تمت تغطية القيمة بالكامل بالكوبون
+                                  {order.status === "completed"
+                                    ? "تمت تغطية قيمة المشروع بالكامل بالكوبون، ولا توجد مبالغ مستحقة."
+                                    : ["in_progress", "started", "processing"].includes(order.status)
+                                      ? "أنت عميل مميز! تمت تغطية قيمة المشروع بالكامل، وبدأ فريقنا العمل عليه."
+                                      : "أنت عميل مميز! تمت تغطية قيمة المشروع بالكامل، ولا توجد مبالغ مستحقة. سيبدأ فريقنا العمل قريباً."}
                                 </div>
                               ) : requireDeposit && depositAmount !== null && (
                                 <div className="flex justify-between items-center">

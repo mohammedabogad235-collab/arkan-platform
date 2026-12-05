@@ -765,7 +765,8 @@ router.patch("/orders/:id", asyncHandler(async (req, res): Promise<void> => {
       await notifySafely("Failed to send payment approved email", async () => {
         await sendOrderPaymentApprovedEmail({
           to: user.email, name: user.fullName, orderId: updatedOrder.id, siteName: updatedOrder.siteName,
-          totalAmount: updatedOrder.totalAmount!, depositPercentage: updatedOrder.depositPercentage ?? 50, currency: updatedOrder.currency,
+          totalAmount: updatedOrder.totalAmount!, discountAmount: Number((updatedOrder as any).discountAmount ?? 0),
+          depositPercentage: updatedOrder.depositPercentage ?? 50, currency: updatedOrder.currency,
           paymentMethodName: pm?.name ?? null, paymentMethodDetails: pm?.details ?? null,
         });
       }, { orderId: updatedOrder.id });
@@ -797,14 +798,15 @@ router.patch("/orders/:id", asyncHandler(async (req, res): Promise<void> => {
               updatedOrder.id,
               updatedOrder.siteName,
               "جاري التنفيذ",
-              "تم بدء تنفيذ طلبك. غطّى كوبون الخصم كامل القيمة ولا توجد دفعة مستحقة.",
+              "أنت عميل مميز! غطّى كوبون الخصم كامل قيمة مشروعك، لذلك لا توجد أي مبالغ مستحقة للدفع. سيبدأ فريقنا العمل على مشروعك قريباً، وسنوافيك بكل جديد.",
             );
           }, { orderId: updatedOrder.id });
         } else {
           await notifySafely("Failed to send in-progress email", async () => {
             await sendOrderInProgressPaymentDetailsEmail({
               to: user.email, name: user.fullName, orderId: updatedOrder.id, siteName: updatedOrder.siteName,
-              totalAmount: updatedOrder.totalAmount, depositPercentage: updatedOrder.depositPercentage ?? 50, currency: updatedOrder.currency,
+              totalAmount: updatedOrder.totalAmount, discountAmount: Number((updatedOrder as any).discountAmount ?? 0),
+              depositPercentage: updatedOrder.depositPercentage ?? 50, currency: updatedOrder.currency,
               paymentMethodName: pm?.name ?? null, paymentMethodDetails: pm?.details ?? null,
             });
           });
