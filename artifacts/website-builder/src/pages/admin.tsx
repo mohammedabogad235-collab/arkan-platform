@@ -154,11 +154,19 @@ function DeliveredUrlInput({ order }: { order: any }) {
   const updateOrder = useUpdateOrder();
   const [urlInput, setUrlInput] = useState(order.deliveredUrl ?? "");
   const [saving, setSaving] = useState(false);
+  const isValidUrl = (value: string) => {
+    try {
+      const url = new URL(value);
+      return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
+    } catch {
+      return false;
+    }
+  };
   return (
     <div className="bg-white rounded-xl border p-3 space-y-1.5">
       <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
         <Globe className="w-3.5 h-3.5" />
-        رابط الموقع المُسلَّم (يظهر للعميل بعد الاكتمال)
+        رابط الموقع المُسلَّم (مطلوب قبل إكمال الطلب)
       </Label>
       <div className="flex gap-2">
         <Input
@@ -171,9 +179,18 @@ function DeliveredUrlInput({ order }: { order: any }) {
         />
         <Button size="sm" className="h-9 px-3 text-xs shrink-0" disabled={saving}
           onClick={() => {
+            const normalizedUrl = urlInput.trim();
+            if (normalizedUrl && !isValidUrl(normalizedUrl)) {
+              toast({ variant: "destructive", title: "رابط غير صالح", description: "أدخل رابطاً يبدأ بـ https:// أو http://" });
+              return;
+            }
+            if (!normalizedUrl && order.status === "completed") {
+              toast({ variant: "destructive", title: "لا يمكن حذف رابط التسليم", description: "يجب أن يبقى رابط التسليم متاحاً للعميل بعد اكتمال الطلب." });
+              return;
+            }
             setSaving(true);
             updateOrder.mutate(
-              { id: order.id, data: { deliveredUrl: urlInput.trim() || null } as any },
+              { id: order.id, data: { deliveredUrl: normalizedUrl || null } as any },
               {
                 onSuccess: () => {
                   queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
@@ -835,13 +852,24 @@ export default function Admin() {
   const safeSubadmins = Array.isArray(subadmins) ? subadmins : [];
 
   const handleUpdateOrderStatus = (orderId: number, status: string) => {
+    const order = safeOrders.find((item) => item.id === orderId);
+    if (status === "completed" && !(order as any)?.deliveredUrl?.trim()) {
+      toast({ variant: "destructive", title: "أضف رابط التسليم أولاً", description: "احفظ رابطاً صحيحاً للموقع قبل تحويل حالة الطلب إلى مكتمل." });
+      return;
+    }
     updateOrder.mutate({ id: orderId, data: { status } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
         toast({ title: "تم التحديث" });
       },
-      onError: () => toast({ variant: "destructive", title: "خطأ", description: "تعذر تحديث الحالة" }),
+      onError: () => toast({
+        variant: "destructive",
+        title: "تعذر تحديث الحالة",
+        description: status === "completed"
+          ? "تأكد من حفظ رابط تسليم صحيح يبدأ بـ https:// أو http://."
+          : "تعذر تحديث الحالة",
+      }),
     });
   };
 

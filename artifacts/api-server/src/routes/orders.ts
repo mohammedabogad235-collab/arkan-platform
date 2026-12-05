@@ -56,6 +56,15 @@ function isFullyDiscountedOrder(order: typeof ordersTable.$inferSelect): boolean
   return Number(order.totalAmount) > 0 && getOrderBalanceDue(order) === 0;
 }
 
+function isValidDeliveryUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 async function recalculateOrderCoupon(
   order: typeof ordersTable.$inferSelect,
   nextAmount: number | null | undefined,
@@ -660,7 +669,8 @@ router.patch("/orders/:id", asyncHandler(async (req, res): Promise<void> => {
   const body = req.body as Record<string, unknown>;
   const updateData: Record<string, unknown> = { ...parsed.data };
 
-  if (typeof body.deliveredUrl === "string" || body.deliveredUrl === null) updateData.deliveredUrl = body.deliveredUrl;
+  if (typeof body.deliveredUrl === "string") updateData.deliveredUrl = body.deliveredUrl.trim();
+  if (body.deliveredUrl === null) updateData.deliveredUrl = null;
   if (typeof body.transferAccount === "string" || body.transferAccount === null) updateData.transferAccount = body.transferAccount;
   if (typeof body.accountName === "string" || body.accountName === null) updateData.accountName = body.accountName;
   if (typeof body.transferAmount === "string" || body.transferAmount === null || typeof body.transferAmount === "number") {
@@ -669,6 +679,20 @@ router.patch("/orders/:id", asyncHandler(async (req, res): Promise<void> => {
   if (typeof body.paymentMethodId === "number" || body.paymentMethodId === null) updateData.paymentMethodId = body.paymentMethodId;
   if (typeof body.adminNotes === "string" || body.adminNotes === null) updateData.adminNotes = body.adminNotes;
   if (typeof body.couponCode === "string" || body.couponCode === null) updateData.couponCode = body.couponCode;
+
+  if (updateData.status === "completed" && originalOrder.status !== "completed") {
+    const deliveredUrl = typeof updateData.deliveredUrl === "string"
+      ? updateData.deliveredUrl
+      : originalOrder.deliveredUrl?.trim() ?? "";
+    if (!deliveredUrl) {
+      res.status(400).json({ error: "أضف واحفظ رابط التسليم قبل إكمال الطلب" });
+      return;
+    }
+    if (!isValidDeliveryUrl(deliveredUrl)) {
+      res.status(400).json({ error: "رابط التسليم غير صالح. أدخل رابطاً يبدأ بـ https:// أو http://" });
+      return;
+    }
+  }
 
   const nextAmount = typeof updateData.totalAmount === "number" ? updateData.totalAmount : originalOrder.totalAmount ?? null;
   const nextCouponCode = typeof updateData.couponCode === "string" || updateData.couponCode === null ? (updateData.couponCode as string | null) : undefined;
@@ -858,7 +882,8 @@ router.patch("/orders/:id", asyncHandler(async (req, res): Promise<void> => {
         await sendOrderCompletedEmail({
           to: user.email, name: user.fullName, orderId: updatedOrder.id, siteName: updatedOrder.siteName,
           deliveredUrl: deliveredUrl ?? "",
-          requireFinalPaymentNotice: !updatedOrder.finalPaid, paymentMethodName: pm?.name ?? null, paymentMethodDetails: pm?.details ?? null,
+          requireFinalPaymentNotice: !updatedOrder.finalPaid && !isFullyDiscountedOrder(updatedOrder),
+          paymentMethodName: pm?.name ?? null, paymentMethodDetails: pm?.details ?? null,
         });
       });
     }

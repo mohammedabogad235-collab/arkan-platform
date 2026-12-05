@@ -883,7 +883,7 @@ export default function MyOrders() {
                                   </div>
                                 </div>
                               )}
-                              {!requireDeposit && (
+                              {!fullyDiscounted && !requireDeposit && (
                                 <div className="flex justify-between items-center">
                                   <span className="text-muted-foreground">حالة الدفع</span>
                                   <Badge variant={order.finalPaid ? "default" : "outline"} className="text-xs">
