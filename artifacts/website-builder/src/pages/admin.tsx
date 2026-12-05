@@ -51,9 +51,9 @@ import { apiFetch, apiFetchJson } from "@/lib/api-fetch";
 import {
   DEFAULT_PRIVACY_SECTIONS,
   DEFAULT_TERMS_SECTIONS,
-  LegalSection,
-  readLegalSections,
+  readLegalContent,
   serializeLegalSections,
+  type LegalSection,
 } from "@/lib/legal-content";
 const CertificateStudio = lazy(() => import("@/pages/certificate-studio"));
 
@@ -572,6 +572,8 @@ export default function Admin() {
   const [loginLockoutSaving, setLoginLockoutSaving] = useState(false);
   const [termsSections, setTermsSections] = useState<LegalSection[]>(DEFAULT_TERMS_SECTIONS);
   const [privacySections, setPrivacySections] = useState<LegalSection[]>(DEFAULT_PRIVACY_SECTIONS);
+  const [termsIntroduction, setTermsIntroduction] = useState("");
+  const [privacyIntroduction, setPrivacyIntroduction] = useState("");
   const [savedTermsContent, setSavedTermsContent] = useState("");
   const [savedPrivacyContent, setSavedPrivacyContent] = useState("");
   const [termsSaving, setTermsSaving] = useState(false);
@@ -590,12 +592,14 @@ export default function Admin() {
       setDepositRequire(siteSettings.requireDeposit ?? true);
       setDepositPct(siteSettings.depositPercentageValue ?? 50);
       setLoginLockoutAttempts(siteSettings.loginLockoutAttempts ?? 10);
-      const loadedTerms = readLegalSections((siteSettings as any).termsAndConditions || "", DEFAULT_TERMS_SECTIONS);
-      const loadedPrivacy = readLegalSections((siteSettings as any).privacyPolicy || "", DEFAULT_PRIVACY_SECTIONS);
-      setTermsSections(loadedTerms);
-      setPrivacySections(loadedPrivacy);
-      setSavedTermsContent(serializeLegalSections(loadedTerms));
-      setSavedPrivacyContent(serializeLegalSections(loadedPrivacy));
+      const loadedTerms = readLegalContent((siteSettings as any).termsAndConditions || "", DEFAULT_TERMS_SECTIONS);
+      const loadedPrivacy = readLegalContent((siteSettings as any).privacyPolicy || "", DEFAULT_PRIVACY_SECTIONS);
+      setTermsSections(loadedTerms.sections);
+      setPrivacySections(loadedPrivacy.sections);
+      setTermsIntroduction(loadedTerms.introduction);
+      setPrivacyIntroduction(loadedPrivacy.introduction);
+      setSavedTermsContent(serializeLegalSections(loadedTerms.sections, loadedTerms.introduction));
+      setSavedPrivacyContent(serializeLegalSections(loadedPrivacy.sections, loadedPrivacy.introduction));
       const emailUser = siteSettings.emailUser || "";
       setOtpForm({ emailUser, emailPass: "" });
       setSavedOtpForm({ emailUser, emailPass: "" });
@@ -1182,7 +1186,7 @@ export default function Admin() {
       toast({ variant: "destructive", title: "أكمل عنوان ومحتوى كل بند قبل الحفظ" });
       return;
     }
-    const content = serializeLegalSections(termsSections);
+    const content = serializeLegalSections(termsSections, termsIntroduction);
     setTermsSaving(true);
     updateSettings.mutate({ termsAndConditions: content } as any, {
       onSuccess: () => { queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }); setSavedTermsContent(content); toast({ title: "تم حفظ الشروط والأحكام", duration: 2000 }); setTermsSaving(false); },
@@ -1196,7 +1200,7 @@ export default function Admin() {
       toast({ variant: "destructive", title: "أكمل عنوان ومحتوى كل بند قبل الحفظ" });
       return;
     }
-    const content = serializeLegalSections(privacySections);
+    const content = serializeLegalSections(privacySections, privacyIntroduction);
     setPrivacySaving(true);
     updateSettings.mutate({ privacyPolicy: content } as any, {
       onSuccess: () => { queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }); setSavedPrivacyContent(content); toast({ title: "تم حفظ سياسة الخصوصية", duration: 2000 }); setPrivacySaving(false); },
@@ -2206,6 +2210,20 @@ export default function Admin() {
                   <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{termsSections.length} بنود</span>
                 </div>
                 <form onSubmit={handleSaveTerms} className="space-y-4">
+                  <div className="rounded-2xl border border-primary/20 bg-primary/[0.03] p-4 sm:p-5">
+                    <div className="mb-2 space-y-1">
+                      <Label htmlFor="terms-introduction">مقدمة عامة</Label>
+                      <p className="text-xs text-muted-foreground">خانة مستقلة تظهر قبل البنود ولا تدخل ضمن ترقيمها.</p>
+                    </div>
+                    <textarea
+                      id="terms-introduction"
+                      value={termsIntroduction}
+                      onChange={(event) => setTermsIntroduction(event.target.value)}
+                      rows={3}
+                      placeholder="اكتب مقدمة عامة للشروط والأحكام (اختياري)..."
+                      className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm leading-7 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </div>
                   {termsSections.map((section, index) => (
                     <section key={index} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
                       <div className="mb-4 flex items-center justify-between gap-3">
@@ -2258,7 +2276,7 @@ export default function Admin() {
                       <Plus className="h-4 w-4" />
                       إضافة بند
                     </Button>
-                    {serializeLegalSections(termsSections) !== savedTermsContent && (
+                    {serializeLegalSections(termsSections, termsIntroduction) !== savedTermsContent && (
                       <Button type="submit" disabled={termsSaving || termsSections.some((section) => !section.title.trim() || !section.body.trim())} className="gap-1.5">
                         {termsSaving ? "جاري الحفظ..." : "حفظ الشروط والأحكام"}
                       </Button>
@@ -2276,6 +2294,20 @@ export default function Admin() {
                   <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{privacySections.length} بنود</span>
                 </div>
                 <form onSubmit={handleSavePrivacy} className="space-y-4">
+                  <div className="rounded-2xl border border-primary/20 bg-primary/[0.03] p-4 sm:p-5">
+                    <div className="mb-2 space-y-1">
+                      <Label htmlFor="privacy-introduction">مقدمة عامة</Label>
+                      <p className="text-xs text-muted-foreground">خانة مستقلة تظهر قبل البنود ولا تدخل ضمن ترقيمها.</p>
+                    </div>
+                    <textarea
+                      id="privacy-introduction"
+                      value={privacyIntroduction}
+                      onChange={(event) => setPrivacyIntroduction(event.target.value)}
+                      rows={3}
+                      placeholder="اكتب مقدمة عامة لسياسة الخصوصية (اختياري)..."
+                      className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm leading-7 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </div>
                   {privacySections.map((section, index) => (
                     <section key={index} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
                       <div className="mb-4 flex items-center justify-between gap-3">
@@ -2328,7 +2360,7 @@ export default function Admin() {
                       <Plus className="h-4 w-4" />
                       إضافة بند
                     </Button>
-                    {serializeLegalSections(privacySections) !== savedPrivacyContent && (
+                    {serializeLegalSections(privacySections, privacyIntroduction) !== savedPrivacyContent && (
                       <Button type="submit" disabled={privacySaving || privacySections.some((section) => !section.title.trim() || !section.body.trim())} className="gap-1.5">
                         {privacySaving ? "جاري الحفظ..." : "حفظ سياسة الخصوصية"}
                       </Button>

@@ -3,6 +3,11 @@ export type LegalSection = {
   body: string;
 };
 
+export type LegalContent = {
+  introduction: string;
+  sections: LegalSection[];
+};
+
 const LEGAL_CONTENT_FORMAT = "arkan-legal-sections-v1";
 
 export const DEFAULT_TERMS_SECTIONS: LegalSection[] = [
@@ -75,37 +80,34 @@ export const DEFAULT_PRIVACY_SECTIONS: LegalSection[] = [
   },
 ];
 
-export function serializeLegalSections(sections: LegalSection[]): string {
-  return JSON.stringify({
-    format: LEGAL_CONTENT_FORMAT,
-    sections: sections.map(({ title, body }) => ({ title, body })),
-  });
+function isLegalSection(section: unknown): section is LegalSection {
+  if (typeof section !== "object" || section === null) return false;
+  const candidate = section as Record<string, unknown>;
+  return typeof candidate.title === "string" && typeof candidate.body === "string";
 }
 
-export function readLegalSections(value: string, defaults: LegalSection[]): LegalSection[] {
-  const content = value.trim();
-  if (!content || content.includes("(النص الافتراضي)")) {
-    return defaults.map((section) => ({ ...section }));
-  }
-
+function readStoredLegalContent(content: string): LegalContent | null {
   try {
-    const stored = JSON.parse(content) as { format?: string; sections?: unknown };
-    if (stored.format === LEGAL_CONTENT_FORMAT && Array.isArray(stored.sections)) {
-      const sections = stored.sections.filter(
-        (section): section is LegalSection =>
-          typeof section === "object"
-          && section !== null
-          && "title" in section
-          && typeof section.title === "string"
-          && "body" in section
-          && typeof section.body === "string",
-      );
-      if (sections.length > 0) return sections;
-    }
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-  }
+    const stored: unknown = JSON.parse(content);
+    if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return null;
 
+    const record = stored as Record<string, unknown>;
+    if (record.format !== LEGAL_CONTENT_FORMAT || !Array.isArray(record.sections)) return null;
+
+    const sections = record.sections.filter(isLegalSection);
+    if (sections.length === 0) return null;
+
+    return {
+      introduction: typeof record.introduction === "string" ? record.introduction : "",
+      sections,
+    };
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
+function readLegacyLegalSections(content: string): LegalSection[] {
   const numberedSections = content.split(/(?=^\s*\d+[.)]\s+)/m).filter((section) => section.trim());
   if (numberedSections.length > 1) {
     return numberedSections.map((section, index) => {
@@ -123,4 +125,34 @@ export function readLegalSections(value: string, defaults: LegalSection[]): Lega
   }
 
   return [{ title: "المحتوى الحالي", body: content }];
+}
+
+export function serializeLegalSections(sections: LegalSection[], introduction = ""): string {
+  return JSON.stringify({
+    format: LEGAL_CONTENT_FORMAT,
+    introduction,
+    sections: sections.map(({ title, body }) => ({ title, body })),
+  });
+}
+
+export function readLegalContent(value: string, defaults: LegalSection[]): LegalContent {
+  const content = value.trim();
+  if (!content || content.includes("(النص الافتراضي)")) {
+    return {
+      introduction: "",
+      sections: defaults.map((section) => ({ ...section })),
+    };
+  }
+
+  const stored = readStoredLegalContent(content);
+  if (stored) return stored;
+
+  return {
+    introduction: "",
+    sections: readLegacyLegalSections(content),
+  };
+}
+
+export function readLegalSections(value: string, defaults: LegalSection[]): LegalSection[] {
+  return readLegalContent(value, defaults).sections;
 }

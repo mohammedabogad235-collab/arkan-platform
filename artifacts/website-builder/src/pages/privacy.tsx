@@ -2,14 +2,15 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Shield } from "lucide-react";
 import { useSettings } from "@/lib/use-settings";
-import { DEFAULT_PRIVACY_SECTIONS, readLegalSections } from "@/lib/legal-content";
+import { DEFAULT_PRIVACY_SECTIONS, readLegalContent } from "@/lib/legal-content";
 
 // Calculate the date once outside the component.
 const lastUpdatedDate = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
 
 export default function Privacy() {
   const { data: settings, isLoading } = useSettings();
-  const sections = readLegalSections(settings?.privacyPolicy || "", DEFAULT_PRIVACY_SECTIONS);
+  const legalContent = readLegalContent(settings?.privacyPolicy || "", DEFAULT_PRIVACY_SECTIONS);
+  const { introduction, sections } = legalContent;
 
   return (
     // Added responsive padding
@@ -36,6 +37,11 @@ export default function Privacy() {
         <div className="bg-card rounded-2xl border p-12 text-center text-muted-foreground">جاري التحميل...</div>
       ) : (
         <div className="space-y-4 sm:space-y-5">
+          {introduction.trim() && (
+            <section aria-label="مقدمة عامة" className="rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-7">
+              <p className="whitespace-pre-line break-words text-sm leading-7 text-foreground sm:text-base sm:leading-8">{introduction}</p>
+            </section>
+          )}
           {sections.map((section, i) => (
             <section key={`${section.title}-${i}`} className="rounded-2xl border border-slate-200 bg-card p-5 shadow-sm transition-shadow hover:shadow-md sm:p-7">
               <div className="mb-3 flex items-center gap-3">
