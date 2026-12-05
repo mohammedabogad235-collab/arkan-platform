@@ -505,32 +505,62 @@ export default function Order() {
                       name="paymentMethodId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-base">
-                            طريقة الدفع {requireDeposit ? <span className="text-amber-600">(مطلوبة للمقدم)</span> : "(اختياري)"}
-                            {watchedCurrency && <span className="text-xs text-muted-foreground ms-2">— حسابات {watchedCurrency === "EGP" ? "🇪🇬 مصر" : "🇸🇦 السعودية"}</span>}
+                          <FormLabel className="flex flex-wrap items-center gap-2 text-base">
+                            <span>طريقة الدفع</span>
+                            <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${requireDeposit ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+                              {requireDeposit ? "مطلوبة للمقدم" : "اختيارية الآن"}
+                            </span>
                           </FormLabel>
-                          {!paymentsLoading && activePaymentMethods.length === 0 ? (
-                            <div className="h-12 flex items-center px-4 rounded-xl border border-dashed text-sm text-muted-foreground bg-muted/20">
-                              لا توجد طرق دفع متاحة لهذه العملة حالياً
+                          {paymentsLoading ? (
+                            <div role="status" className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+                              <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary/25 border-t-primary" />
+                              جاري تحميل طرق الدفع...
+                            </div>
+                          ) : activePaymentMethods.length === 0 ? (
+                            <div className="flex items-start gap-3 rounded-xl border border-dashed border-slate-300 bg-white p-4">
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                                <CreditCard className="h-5 w-5" />
+                              </span>
+                              <span>
+                                <span className="block text-sm font-bold text-slate-700">لا توجد طرق دفع متاحة</span>
+                                <span className="mt-1 block text-xs leading-5 text-slate-500">
+                                  لا توجد وسيلة دفع مفعّلة بعملة {watchedCurrency === "EGP" ? "الجنيه المصري" : "الريال السعودي"} حاليًا.
+                                </span>
+                              </span>
                             </div>
                           ) : (
-                            <Select
-                              onValueChange={(val) => field.onChange(val ? Number(val) : null)}
-                              value={field.value ? field.value.toString() : ""}
-                            >
-                              <FormControl>
-                                <SelectTrigger className="h-12">
-                                  <SelectValue placeholder="اختر طريقة الدفع" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {(Array.isArray(activePaymentMethods) ? activePaymentMethods : []).map(p => (
-                                  <SelectItem key={p.id} value={p.id.toString()}>
-                                    {p.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <div role="radiogroup" aria-label="طريقة الدفع" className="grid gap-3 sm:grid-cols-2">
+                              {activePaymentMethods.map((method) => {
+                                const isSelected = field.value === method.id;
+                                return (
+                                  <button
+                                    key={method.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={isSelected}
+                                    onClick={() => field.onChange(method.id)}
+                                    className={`flex min-h-[76px] items-center gap-3 rounded-xl border p-3 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                                      isSelected
+                                        ? "border-primary bg-primary/[0.04] shadow-sm ring-1 ring-primary/30"
+                                        : "border-slate-200 bg-white hover:border-primary/40 hover:bg-slate-50"
+                                    }`}
+                                  >
+                                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors ${isSelected ? "bg-primary text-white" : "bg-slate-100 text-slate-500"}`}>
+                                      <CreditCard className="h-5 w-5" />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate text-sm font-bold text-slate-900">{method.name}</span>
+                                      <span className="mt-1 block text-xs text-slate-500">
+                                        {watchedCurrency === "EGP" ? "حسابات بالجنيه المصري" : "حسابات بالريال السعودي"}
+                                      </span>
+                                    </span>
+                                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${isSelected ? "border-primary bg-primary text-white" : "border-slate-300 bg-white"}`}>
+                                      {isSelected && <CheckCircle2 className="h-4 w-4" />}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                           )}
                           <FormMessage />
                         </FormItem>
@@ -539,15 +569,33 @@ export default function Order() {
                   )}
 
                   {!hasFullDiscountCoupon && selectedPaymentMethod && (
-                    <div className="p-4 bg-muted rounded-xl text-sm border space-y-2">
-                      <p className="font-semibold text-foreground">تفاصيل الدفع — {selectedPaymentMethod.name}</p>
-                      <p className="text-muted-foreground whitespace-pre-line leading-relaxed">{selectedPaymentMethod.details}</p>
-                      {requireDeposit && (
-                        <div className="flex items-center gap-2 pt-2 border-t text-amber-700 bg-amber-50 -mx-4 -mb-4 px-4 py-2 rounded-b-xl">
-                          <AlertCircle className="w-4 h-4 shrink-0" />
-                          <span>بعد إرسال الطلب، ستُطلب منك الدفع عبر هذه الطريقة وإدخال بيانات التحويل لبدء التنفيذ.</span>
+                    <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+                      <div className="flex items-center gap-3 bg-gradient-to-l from-blue-50 via-white to-white p-4">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/20">
+                          <CreditCard className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-slate-500">طريقة الدفع المختارة</p>
+                          <h4 className="mt-0.5 truncate font-extrabold text-slate-900">{selectedPaymentMethod.name}</h4>
                         </div>
-                      )}
+                        <span className="hidden rounded-full border border-blue-100 bg-white px-3 py-1 text-xs font-semibold text-blue-700 sm:inline-flex">
+                          {watchedCurrency === "EGP" ? "جنيه مصري" : "ريال سعودي"}
+                        </span>
+                      </div>
+                      <div className="space-y-3 border-t border-slate-100 p-4">
+                        <div>
+                          <p className="mb-2 text-xs font-bold text-slate-500">بيانات التحويل</p>
+                          <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm leading-7 text-slate-700 whitespace-pre-line break-words">
+                            {selectedPaymentMethod.details}
+                          </p>
+                        </div>
+                        {requireDeposit && (
+                          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-800">
+                            <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                            <span>بعد مراجعة طلبك وتحديد المبلغ، ستتمكن من إرسال بيانات التحويل من صفحة طلباتي.</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

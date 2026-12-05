@@ -60,7 +60,15 @@ function getDisplayStatus(order: any): { label: string; color: string } {
   return { label: status, color: "text-gray-600 border-gray-300 bg-gray-50" };
 }
 
-function TransferDetailsForm({ orderId }: { orderId: number }) {
+function TransferDetailsForm({
+  orderId,
+  expectedAmount,
+  currencyLabel,
+}: {
+  orderId: number;
+  expectedAmount: number | null;
+  currencyLabel: string;
+}) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [formData, setFormData] = useState({
@@ -105,52 +113,82 @@ function TransferDetailsForm({ orderId }: { orderId: number }) {
   };
 
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Input
-          value={formData.transferAccount}
-          onChange={(e) => setFormData((current) => ({ ...current, transferAccount: e.target.value }))}
-          placeholder="رقم الجوال أو الحساب"
-          className="bg-white"
-        />
-        <Input
-          value={formData.accountName}
-          onChange={(e) => setFormData((current) => ({ ...current, accountName: e.target.value }))}
-          placeholder="اسم صاحب الحساب"
-          className="bg-white"
-        />
-        <Input
-          value={formData.transferAmount}
-          onChange={(e) => setFormData((current) => ({ ...current, transferAmount: e.target.value }))}
-          placeholder="المبلغ المحول"
-          className="bg-white"
-        />
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/80 px-4 py-3.5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <CreditCard className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-slate-900">تأكيد التحويل البنكي</p>
+          <p className="mt-0.5 text-xs text-slate-500">أدخل بيانات الحساب الذي أرسلت منه المبلغ</p>
+        </div>
+        {expectedAmount !== null && (
+          <div className="shrink-0 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-end">
+            <p className="text-[10px] font-semibold text-emerald-700">المبلغ المطلوب</p>
+            <p className="mt-0.5 text-sm font-extrabold text-emerald-800" dir="ltr">
+              {expectedAmount.toLocaleString()} {currencyLabel}
+            </p>
+          </div>
+        )}
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full border-dashed border-primary text-primary hover:bg-primary/5"
-        disabled={isSubmitting}
-        onClick={handleSubmit}
-      >
-        <CreditCard className="w-4 h-4 me-2" />
-        {isSubmitting ? "جاري الإرسال..." : "إرسال بيانات التحويل"}
-      </Button>
+      <div className="grid gap-3 p-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor={`transfer-account-${orderId}`} className="text-xs font-semibold text-slate-600">رقم الجوال أو الحساب</label>
+          <Input
+            id={`transfer-account-${orderId}`}
+            value={formData.transferAccount}
+            onChange={(e) => setFormData((current) => ({ ...current, transferAccount: e.target.value }))}
+            placeholder="أدخل رقم الحساب المحوّل منه"
+            className="h-11 bg-white"
+            dir="ltr"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor={`account-name-${orderId}`} className="text-xs font-semibold text-slate-600">اسم صاحب الحساب</label>
+          <Input
+            id={`account-name-${orderId}`}
+            value={formData.accountName}
+            onChange={(e) => setFormData((current) => ({ ...current, accountName: e.target.value }))}
+            placeholder="الاسم المسجل لدى البنك أو المحفظة"
+            className="h-11 bg-white"
+          />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <label htmlFor={`transfer-amount-${orderId}`} className="text-xs font-semibold text-slate-600">المبلغ المحوّل</label>
+          <Input
+            id={`transfer-amount-${orderId}`}
+            value={formData.transferAmount}
+            onChange={(e) => setFormData((current) => ({ ...current, transferAmount: e.target.value }))}
+            placeholder={expectedAmount !== null ? `${expectedAmount.toLocaleString()} ${currencyLabel}` : `أدخل المبلغ بـ${currencyLabel}`}
+            className="h-11 bg-white sm:max-w-xs"
+            inputMode="decimal"
+            dir="ltr"
+          />
+        </div>
+        <Button
+          variant="default"
+          className="h-11 w-full gap-2 sm:col-span-2"
+          disabled={isSubmitting}
+          onClick={handleSubmit}
+        >
+          <CreditCard className="h-4 w-4" />
+          {isSubmitting ? "جاري الإرسال..." : "إرسال بيانات التحويل للمراجعة"}
+        </Button>
+      </div>
     </div>
   );
 }
 
-// التعديل هنا: دالة جديدة للدفعة النهائية تعتمد على النصوص فقط
 function FinalTransferDetailsForm({ order }: { order: any }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [formData, setFormData] = useState({
     transferAccount: order.transferAccount || "",
     accountName: order.accountName || "",
-    transferAmount: "", // نترك المبلغ فارغ ليدخله بنفسه للدفعة النهائية
+    transferAmount: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false); // حالة محلية لتأكيد الإرسال
+  const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = async () => {
     const payload = {
@@ -197,37 +235,51 @@ function FinalTransferDetailsForm({ order }: { order: any }) {
   }
 
   return (
-    <div className="space-y-3 mt-2">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Input
-          value={formData.transferAccount}
-          onChange={(e) => setFormData((current) => ({ ...current, transferAccount: e.target.value }))}
-          placeholder="رقم الجوال أو الحساب"
-          className="bg-white border-blue-200"
-        />
-        <Input
-          value={formData.accountName}
-          onChange={(e) => setFormData((current) => ({ ...current, accountName: e.target.value }))}
-          placeholder="اسم صاحب الحساب"
-          className="bg-white border-blue-200"
-        />
-        <Input
-          value={formData.transferAmount}
-          onChange={(e) => setFormData((current) => ({ ...current, transferAmount: e.target.value }))}
-          placeholder="المبلغ المحول"
-          className="bg-white border-blue-200"
-        />
+    <div className="overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm">
+      <div className="grid gap-3 p-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor={`final-transfer-account-${order.id}`} className="text-xs font-semibold text-slate-600">رقم الجوال أو الحساب</label>
+          <Input
+            id={`final-transfer-account-${order.id}`}
+            value={formData.transferAccount}
+            onChange={(e) => setFormData((current) => ({ ...current, transferAccount: e.target.value }))}
+            placeholder="رقم الحساب المحوّل منه"
+            className="h-11 bg-white"
+            dir="ltr"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor={`final-account-name-${order.id}`} className="text-xs font-semibold text-slate-600">اسم صاحب الحساب</label>
+          <Input
+            id={`final-account-name-${order.id}`}
+            value={formData.accountName}
+            onChange={(e) => setFormData((current) => ({ ...current, accountName: e.target.value }))}
+            placeholder="الاسم المسجل لدى البنك أو المحفظة"
+            className="h-11 bg-white"
+          />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <label htmlFor={`final-transfer-amount-${order.id}`} className="text-xs font-semibold text-slate-600">المبلغ المحوّل</label>
+          <Input
+            id={`final-transfer-amount-${order.id}`}
+            value={formData.transferAmount}
+            onChange={(e) => setFormData((current) => ({ ...current, transferAmount: e.target.value }))}
+            placeholder="أدخل قيمة الدفعة النهائية"
+            className="h-11 bg-white sm:max-w-xs"
+            inputMode="decimal"
+            dir="ltr"
+          />
+        </div>
+        <Button
+          variant="default"
+          className="h-11 w-full gap-2 sm:col-span-2"
+          disabled={isSubmitting}
+          onClick={handleSubmit}
+        >
+          <CreditCard className="h-4 w-4" />
+          {isSubmitting ? "جاري الإرسال..." : "إرسال بيانات الدفع النهائي للمراجعة"}
+        </Button>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full border-dashed border-blue-500 text-blue-600 hover:bg-blue-50"
-        disabled={isSubmitting}
-        onClick={handleSubmit}
-      >
-        <CreditCard className="w-4 h-4 me-2" />
-        {isSubmitting ? "جاري الإرسال..." : "إرسال بيانات الدفع النهائي"}
-      </Button>
     </div>
   );
 }
@@ -496,6 +548,10 @@ export default function MyOrders() {
             const depositAmount = effectiveAmount ? Math.round(effectiveAmount * depositPct / 100) : null;
             const remainingAmount = effectiveAmount && depositAmount !== null ? effectiveAmount - depositAmount : null;
             const currencyLabel = order.currency === "EGP" ? "جنيه" : "ريال";
+            const orderPaymentMethods = [
+              ...(order.paymentMethod ? [order.paymentMethod] : []),
+              ...activePMs.filter((pm: any) => pm.currency === order.currency || pm.currency === "both" || !pm.currency),
+            ].filter((method, index, methods) => methods.findIndex((candidate) => candidate.id === method.id) === index);
 
             const priceSet = totalAmount !== null && totalAmount > 0;
             const fullyDiscounted = priceSet && effectiveAmount === 0;
@@ -551,12 +607,31 @@ export default function MyOrders() {
                       <span>تم إرسال بيانات التحويل — بانتظار مراجعة الإدارة لبدء التنفيذ.</span>
                     </div>
                   ) : priceSet ? (
-                    <div className="px-6 py-4 border-b bg-amber-50 space-y-4">
-                      <div className="flex items-start gap-3 text-amber-800 text-sm">
-                        <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                        <div className="space-y-2 flex-1">
+                    <div className="border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white p-4 sm:p-6">
+                      <div className="space-y-4">
+                        <div className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/20">
+                              <CreditCard className="h-5 w-5" />
+                            </span>
+                            <div>
+                              <p className="text-sm font-extrabold text-slate-900">أكمل دفعتك بأمان</p>
+                              <p className="mt-1 text-xs text-slate-500">حوّل المبلغ ثم أرسل بيانات التحويل للمراجعة</p>
+                            </div>
+                          </div>
+                          <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-2.5 sm:text-end">
+                            <p className="text-[11px] font-semibold text-emerald-700">
+                              {requireDeposit ? `الدفعة المقدمة · ${depositPct}%` : "المبلغ المطلوب"}
+                            </p>
+                            <p className="mt-0.5 text-lg font-extrabold text-emerald-800">
+                              {requireDeposit ? depositAmount?.toLocaleString() : effectiveAmount?.toLocaleString()} {currencyLabel}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
                           {discountAmt > 0 && totalAmount && (
-                            <div className="bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 space-y-1 text-xs">
+                            <div className="space-y-1 rounded-xl border border-purple-200 bg-purple-50 px-3 py-2 text-xs">
                               <div className="flex justify-between text-muted-foreground">
                                 <span>السعر الأصلي</span>
                                 <span>{totalAmount.toLocaleString()} {currencyLabel}</span>
@@ -571,37 +646,38 @@ export default function MyOrders() {
                               </div>
                             </div>
                           )}
-                          <p className="font-semibold text-base">
-                            {requireDeposit
-                              ? `يُطلب منك دفع مقدّم ${depositPct}% — المبلغ: ${depositAmount?.toLocaleString()} ${currencyLabel}`
-                              : `يُطلب منك سداد كامل المبلغ: ${effectiveAmount?.toLocaleString()} ${currencyLabel}`}
-                          </p>
-                          {order.paymentMethod ? (
-                            <div className="space-y-1">
-                              <p className="text-amber-800 font-medium">ادفع عبر: <strong>{order.paymentMethod.name}</strong></p>
-                              {order.paymentMethod.details && (
-                                <div className="text-amber-900 text-xs whitespace-pre-line font-mono bg-amber-100 border border-amber-200 rounded-xl px-3 py-2.5 leading-relaxed">
-                                  {order.paymentMethod.details}
-                                </div>
-                              )}
-                            </div>
-                          ) : activePMs.length > 0 ? (
-                            <div className="space-y-2">
-                              <p className="text-amber-800 font-medium">حسابات الدفع المتاحة:</p>
-                              {(Array.isArray(activePMs) ? activePMs : []).map((pm: any) => (
-                                <div key={pm.id} className="bg-amber-100 border border-amber-200 rounded-xl px-3 py-2.5 space-y-0.5">
-                                  <p className="font-semibold text-xs text-amber-900">{pm.name}</p>
-                                  {pm.details && (
-                                    <p className="text-amber-800 text-xs whitespace-pre-line font-mono leading-relaxed">{pm.details}</p>
+                          {orderPaymentMethods.length > 0 ? (
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              {orderPaymentMethods.map((method: any) => (
+                                <div key={method.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                                  <div className="flex items-center gap-2.5 border-b border-slate-100 bg-slate-50/80 px-3.5 py-3">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                                      <CreditCard className="h-4 w-4" />
+                                    </span>
+                                    <p className="text-sm font-bold text-slate-800">{method.name}</p>
+                                  </div>
+                                  {method.details && (
+                                    <p className="whitespace-pre-line break-words px-3.5 py-3 text-sm leading-6 text-slate-700">
+                                      {method.details}
+                                    </p>
                                   )}
                                 </div>
                               ))}
                             </div>
-                          ) : null}
+                          ) : (
+                            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-800">
+                              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                              <p>لا توجد طريقة دفع متاحة لهذه العملة حاليًا. تواصل مع فريق الدعم قبل التحويل.</p>
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <div className="pt-1">
-                        <TransferDetailsForm orderId={order.id} />
+                      <div className="mt-4">
+                        <TransferDetailsForm
+                          orderId={order.id}
+                          expectedAmount={requireDeposit ? depositAmount : effectiveAmount}
+                          currencyLabel={currencyLabel}
+                        />
                       </div>
                     </div>
                   ) : (
@@ -610,24 +686,22 @@ export default function MyOrders() {
                         <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                         <span className="font-medium">طلبك قيد المراجعة — يرجى الانتظار حتى تحديد السعر من قِبل الإدارة.</span>
                       </div>
-                      {(order.paymentMethod || activePMs.length > 0) && (
+                      {orderPaymentMethods.length > 0 && (
                         <div className="space-y-2 pt-1">
-                          <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide">حسابات الدفع</p>
-                          {order.paymentMethod ? (
-                            <div className="bg-white border border-blue-200 rounded-xl px-3 py-2.5 space-y-0.5">
-                              <p className="font-semibold text-xs text-blue-900">{order.paymentMethod.name}</p>
-                              {order.paymentMethod.details && (
-                                <p className="text-blue-800 text-xs whitespace-pre-line font-mono leading-relaxed">{order.paymentMethod.details}</p>
-                              )}
-                            </div>
-                          ) : (Array.isArray(activePMs) ? activePMs : []).map((pm: any) => (
-                            <div key={pm.id} className="bg-white border border-blue-200 rounded-xl px-3 py-2.5 space-y-0.5">
-                              <p className="font-semibold text-xs text-blue-900">{pm.name}</p>
-                              {pm.details && (
-                                <p className="text-blue-800 text-xs whitespace-pre-line font-mono leading-relaxed">{pm.details}</p>
-                              )}
-                            </div>
-                          ))}
+                          <p className="text-xs font-bold text-blue-700">طرق الدفع المتاحة</p>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {orderPaymentMethods.map((method: any) => (
+                              <div key={method.id} className="overflow-hidden rounded-xl border border-blue-100 bg-white">
+                                <div className="flex items-center gap-2 border-b border-blue-50 px-3 py-2">
+                                  <CreditCard className="h-4 w-4 text-blue-600" />
+                                  <p className="text-xs font-bold text-slate-800">{method.name}</p>
+                                </div>
+                                {method.details && (
+                                  <p className="whitespace-pre-line break-words px-3 py-2 text-xs leading-5 text-slate-600">{method.details}</p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -846,15 +920,6 @@ export default function MyOrders() {
                         <CouponApplier orderId={order.id} onApplied={() => {}} />
                       )}
 
-                      {showReceiptUpload && (
-                        <div className="border-t pt-4">
-                          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5 mb-2">
-                            <CreditCard className="w-3.5 h-3.5" />
-                            بيانات التحويل
-                          </h4>
-                          <TransferDetailsForm orderId={order.id} />
-                        </div>
-                      )}
                       {receiptUploaded && awaitingPayment && (
                         <div className="border-t pt-4 space-y-3">
                           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">بيانات التحويل المرسلة</h4>
