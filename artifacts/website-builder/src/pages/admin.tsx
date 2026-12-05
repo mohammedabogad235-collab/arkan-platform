@@ -194,7 +194,7 @@ function DeliveredUrlInput({ order }: { order: any }) {
   );
 }
 
-function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange, onDelete, onConfirmReceipt, globalDepositPct, onAmountSave }: {
+function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange, onDelete, onConfirmReceipt, globalDepositPct, coupons, onAmountSave }: {
   order: any;
   expanded: boolean;
   onToggle: (id: number) => void;
@@ -203,6 +203,7 @@ function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange,
   onDelete: (id: number) => void;
   onConfirmReceipt: (id: number) => void;
   globalDepositPct?: number;
+  coupons: any[];
   onAmountSave: (id: number, amount: number | null, depositPct: number, couponCode?: string) => void;
 }) {
   const pct = order.depositPercentage ?? globalDepositPct ?? 50;
@@ -325,7 +326,14 @@ function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange,
                     </div>
                   </div>
                   {liveAmount !== null && liveAmount > 0 && (() => {
-                    const liveDiscount = (order as any).discountAmount ? Number((order as any).discountAmount) : 0;
+                    const coupon = coupons.find((item) => item.code === (order as any).couponCode);
+                    const meetsMinimum = !coupon?.minOrderAmount || liveAmount >= Number(coupon.minOrderAmount);
+                    const calculatedDiscount = coupon && meetsMinimum
+                      ? coupon.discountType === "percentage"
+                        ? (liveAmount * Number(coupon.discountValue)) / 100
+                        : Number(coupon.discountValue)
+                      : 0;
+                    const liveDiscount = Math.min(liveAmount, Math.max(0, Math.round(calculatedDiscount * 100) / 100));
                     const liveEffective = Math.max(0, liveAmount - liveDiscount);
                     const liveDeposit = Math.round(liveEffective * pct / 100);
                     const liveRemaining = liveEffective - liveDeposit;
@@ -846,35 +854,15 @@ export default function Admin() {
 
   const handleAmountSave = (orderId: number, amount: number | null, depositPct: number, couponCode?: string): Promise<void> => {
     return new Promise(async (resolve) => {
-      let discountAmount = 0;
-      if (amount !== null && amount > 0 && couponCode) {
-        try {
-          const res = await apiFetch("/api/coupons");
-          if (res.ok) {
-            const data = await res.json();
-            const allCoupons = Array.isArray(data) ? data : [];
-            const targetCoupon = allCoupons.find((c: any) => c.code === couponCode && c.isActive);
-            if (targetCoupon) {
-              if (targetCoupon.discountType === "percentage") {
-                discountAmount = (amount * targetCoupon.discountValue) / 100;
-              } else {
-                discountAmount = targetCoupon.discountValue;
-              }
-              if (targetCoupon.minOrderAmount && amount < targetCoupon.minOrderAmount) {
-                discountAmount = 0; 
-              }
-            }
-          }
-        } catch (err) {
-          console.error("فشل في حساب الكوبون:", err);
-        }
-      }
-
-      updateOrder.mutate({ id: orderId, data: { totalAmount: amount, depositPercentage: depositPct, discountAmount: discountAmount } as any }, {
-        onSuccess: () => {
+      updateOrder.mutate({ id: orderId, data: { totalAmount: amount, depositPercentage: depositPct, couponCode } as any }, {
+        onSuccess: (updatedOrder) => {
           queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
-          toast({ title: "تم حفظ المبلغ وتطبيق الخصم بنجاح" });
+          const savedOrder = updatedOrder as typeof updatedOrder & { couponCode?: string | null; discountAmount?: number | null };
+          const discountAmount = Number(savedOrder.discountAmount ?? 0);
+          toast(savedOrder.couponCode && discountAmount === 0
+            ? { title: "تم حفظ المبلغ دون خصم", description: "تحقق من الحد الأدنى للطلب وإعدادات الكوبون." }
+            : { title: savedOrder.couponCode ? "تم حفظ المبلغ وتطبيق الخصم" : "تم حفظ المبلغ بنجاح" });
           resolve();
         },
         onError: () => {
@@ -1725,6 +1713,7 @@ export default function Admin() {
                       onDelete={handleDeleteOrder}
                       onConfirmReceipt={handleConfirmReceipt}
                       globalDepositPct={siteSettings?.depositPercentageValue}
+                      coupons={safeCoupons}
                       onAmountSave={handleAmountSave}
                     />
                   ))}

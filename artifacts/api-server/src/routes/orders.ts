@@ -82,12 +82,7 @@ async function recalculateOrderCoupon(
   }
 
   const [coupon] = await db.select().from(couponsTable).where(eq(couponsTable.code, normalizedCouponCode));
-  if (
-    !coupon
-    || !coupon.isActive
-    || isCouponExpired(coupon)
-    || (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses)
-  ) {
+  if (!coupon) {
     return {
       couponCode: normalizedCouponCode,
       discountAmount: 0,
@@ -756,21 +751,10 @@ router.patch("/orders/:id", asyncHandler(async (req, res): Promise<void> => {
 
   if (user) {
     const statusChanged = originalOrder.status !== updatedOrder.status;
-
-    if (
-      originalOrder.totalAmount == null
-      && updatedOrder.totalAmount != null
-      && !isFullyDiscountedOrder(updatedOrder)
-    ) {
-      await notifySafely("Failed to send payment approved email", async () => {
-        await sendOrderPaymentApprovedEmail({
-          to: user.email, name: user.fullName, orderId: updatedOrder.id, siteName: updatedOrder.siteName,
-          totalAmount: updatedOrder.totalAmount!, discountAmount: Number((updatedOrder as any).discountAmount ?? 0),
-          depositPercentage: updatedOrder.depositPercentage ?? 50, currency: updatedOrder.currency,
-          paymentMethodName: pm?.name ?? null, paymentMethodDetails: pm?.details ?? null,
-        });
-      }, { orderId: updatedOrder.id });
-    }
+    const pricingChanged = updatedOrder.totalAmount != null && (
+      originalOrder.totalAmount !== updatedOrder.totalAmount
+      || Number((originalOrder as any).discountAmount ?? 0) !== Number((updatedOrder as any).discountAmount ?? 0)
+    );
 
     if (originalOrder.depositPaid === false && updatedOrder.depositPaid === true) {
       await notifySafely("Failed to send receipt accepted email", async () => {
@@ -817,6 +801,34 @@ router.patch("/orders/:id", asyncHandler(async (req, res): Promise<void> => {
         await notifySafely("Failed to send status update email", async () => {
           await sendOrderStatusUpdateEmail(user.email, user.fullName, updatedOrder.id, updatedOrder.siteName, statusAr, "يرجى مراجعة لوحة التحكم للإطلاع على أحدث تطورات مشروعك.");
         });
+      }
+    }
+
+    if (
+      pricingChanged
+      && !(statusChanged && updatedOrder.status === "in_progress")
+      && !["cancelled", "refunded", "completed"].includes(updatedOrder.status)
+    ) {
+      if (isFullyDiscountedOrder(updatedOrder)) {
+        await notifySafely("Failed to send fully discounted order email", async () => {
+          await sendOrderStatusUpdateEmail(
+            user.email,
+            user.fullName,
+            updatedOrder.id,
+            updatedOrder.siteName,
+            "تم تطبيق الخصم بالكامل",
+            "أنت عميل مميز! غطّى كوبون الخصم كامل قيمة مشروعك، لذلك لا توجد أي مبالغ مستحقة للدفع. سيبدأ فريقنا العمل على مشروعك قريباً، وسنوافيك بكل جديد.",
+          );
+        }, { orderId: updatedOrder.id });
+      } else {
+        await notifySafely("Failed to send payment approved email", async () => {
+          await sendOrderPaymentApprovedEmail({
+            to: user.email, name: user.fullName, orderId: updatedOrder.id, siteName: updatedOrder.siteName,
+            totalAmount: updatedOrder.totalAmount!, discountAmount: Number((updatedOrder as any).discountAmount ?? 0),
+            depositPercentage: updatedOrder.depositPercentage ?? 50, currency: updatedOrder.currency,
+            paymentMethodName: pm?.name ?? null, paymentMethodDetails: pm?.details ?? null,
+          });
+        }, { orderId: updatedOrder.id });
       }
     }
 
