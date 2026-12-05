@@ -19,7 +19,7 @@ const __dirname = dirname(__filename);
 const frontendDistPath = resolve(__dirname, "../../website-builder/dist");
 const frontendIndexPath = resolve(frontendDistPath, "index.html");
 const sessionSecret = process.env.SESSION_SECRET?.trim();
-const seoSiteOrigin = "https://arkan-platform.onrender.com";
+const seoSiteOrigin = "https://arkan.fs.kg";
 const frontendPages: Record<string, { title: string; description: string; indexable: boolean }> = {
   "/": {
     title: "أركان ويب | تصميم وتطوير مواقع إلكترونية احترافية",
