@@ -48,6 +48,13 @@ import { ar } from "date-fns/locale";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiFetch, apiFetchJson } from "@/lib/api-fetch";
+import {
+  DEFAULT_PRIVACY_SECTIONS,
+  DEFAULT_TERMS_SECTIONS,
+  LegalSection,
+  readLegalSections,
+  serializeLegalSections,
+} from "@/lib/legal-content";
 const CertificateStudio = lazy(() => import("@/pages/certificate-studio"));
 
 function hasTransferDetails(order: any): boolean {
@@ -494,9 +501,6 @@ function OrderCard({ order, expanded, onToggle, onStatusChange, onPaymentChange,
   );
 }
 
-const DEFAULT_TERMS_TEXT = `1. قبول الشروط... (النص الافتراضي)`;
-const DEFAULT_PRIVACY_TEXT = `1. التزامنا بحماية خصوصيتك... (النص الافتراضي)`;
-
 export default function Admin() {
   const { user: currentUser } = useAuth();
   const isMainAdmin = currentUser?.role === "admin";
@@ -566,10 +570,10 @@ export default function Admin() {
   const [depositSaving, setDepositSaving] = useState(false);
   const [loginLockoutAttempts, setLoginLockoutAttempts] = useState(10);
   const [loginLockoutSaving, setLoginLockoutSaving] = useState(false);
-  const [termsText, setTermsText] = useState("");
-  const [privacyText, setPrivacyText] = useState("");
-  const [savedTermsText, setSavedTermsText] = useState("");
-  const [savedPrivacyText, setSavedPrivacyText] = useState("");
+  const [termsSections, setTermsSections] = useState<LegalSection[]>(DEFAULT_TERMS_SECTIONS);
+  const [privacySections, setPrivacySections] = useState<LegalSection[]>(DEFAULT_PRIVACY_SECTIONS);
+  const [savedTermsContent, setSavedTermsContent] = useState("");
+  const [savedPrivacyContent, setSavedPrivacyContent] = useState("");
   const [termsSaving, setTermsSaving] = useState(false);
   const [privacySaving, setPrivacySaving] = useState(false);
 
@@ -586,12 +590,12 @@ export default function Admin() {
       setDepositRequire(siteSettings.requireDeposit ?? true);
       setDepositPct(siteSettings.depositPercentageValue ?? 50);
       setLoginLockoutAttempts(siteSettings.loginLockoutAttempts ?? 10);
-      const loadedTerms = (siteSettings as any).termsAndConditions || DEFAULT_TERMS_TEXT;
-      const loadedPrivacy = (siteSettings as any).privacyPolicy || DEFAULT_PRIVACY_TEXT;
-      setTermsText(loadedTerms);
-      setPrivacyText(loadedPrivacy);
-      setSavedTermsText(loadedTerms);
-      setSavedPrivacyText(loadedPrivacy);
+      const loadedTerms = readLegalSections((siteSettings as any).termsAndConditions || "", DEFAULT_TERMS_SECTIONS);
+      const loadedPrivacy = readLegalSections((siteSettings as any).privacyPolicy || "", DEFAULT_PRIVACY_SECTIONS);
+      setTermsSections(loadedTerms);
+      setPrivacySections(loadedPrivacy);
+      setSavedTermsContent(serializeLegalSections(loadedTerms));
+      setSavedPrivacyContent(serializeLegalSections(loadedPrivacy));
       const emailUser = siteSettings.emailUser || "";
       setOtpForm({ emailUser, emailPass: "" });
       setSavedOtpForm({ emailUser, emailPass: "" });
@@ -1173,17 +1177,29 @@ export default function Admin() {
   };
 
   const handleSaveTerms = async (e: React.FormEvent) => {
-    e.preventDefault(); setTermsSaving(true);
-    updateSettings.mutate({ termsAndConditions: termsText } as any, {
-      onSuccess: () => { queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }); setSavedTermsText(termsText); toast({ title: "تم حفظ الشروط والأحكام", duration: 2000 }); setTermsSaving(false); },
+    e.preventDefault();
+    if (termsSections.some((section) => !section.title.trim() || !section.body.trim())) {
+      toast({ variant: "destructive", title: "أكمل عنوان ومحتوى كل بند قبل الحفظ" });
+      return;
+    }
+    const content = serializeLegalSections(termsSections);
+    setTermsSaving(true);
+    updateSettings.mutate({ termsAndConditions: content } as any, {
+      onSuccess: () => { queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }); setSavedTermsContent(content); toast({ title: "تم حفظ الشروط والأحكام", duration: 2000 }); setTermsSaving(false); },
       onError: () => { toast({ variant: "destructive", title: "خطأ في الحفظ", duration: 2000 }); setTermsSaving(false); },
     });
   };
 
   const handleSavePrivacy = async (e: React.FormEvent) => {
-    e.preventDefault(); setPrivacySaving(true);
-    updateSettings.mutate({ privacyPolicy: privacyText } as any, {
-      onSuccess: () => { queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }); setSavedPrivacyText(privacyText); toast({ title: "تم حفظ سياسة الخصوصية", duration: 2000 }); setPrivacySaving(false); },
+    e.preventDefault();
+    if (privacySections.some((section) => !section.title.trim() || !section.body.trim())) {
+      toast({ variant: "destructive", title: "أكمل عنوان ومحتوى كل بند قبل الحفظ" });
+      return;
+    }
+    const content = serializeLegalSections(privacySections);
+    setPrivacySaving(true);
+    updateSettings.mutate({ privacyPolicy: content } as any, {
+      onSuccess: () => { queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }); setSavedPrivacyContent(content); toast({ title: "تم حفظ سياسة الخصوصية", duration: 2000 }); setPrivacySaving(false); },
       onError: () => { toast({ variant: "destructive", title: "خطأ في الحفظ", duration: 2000 }); setPrivacySaving(false); },
     });
   };
@@ -2182,38 +2198,142 @@ export default function Admin() {
               )}
 
               <div className="bg-white rounded-2xl border shadow-sm p-6">
-                <h2 className="font-bold mb-1 flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-primary" />الشروط والأحكام</h2>
-                <p className="text-sm text-muted-foreground mb-4">تظهر لعملائك عند التسجيل وفي صفحة مستقلة</p>
-                <form onSubmit={handleSaveTerms} className="space-y-3">
-                  <textarea
-                    value={termsText}
-                    onChange={e => setTermsText(e.target.value)}
-                    rows={10}
-                    className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
-                  />
-                  {termsText !== savedTermsText && (
-                    <Button type="submit" disabled={termsSaving} className="gap-1.5">
-                      {termsSaving ? "جاري الحفظ..." : "حفظ التعديلات"}
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-bold flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-primary" />الشروط والأحكام</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">اكتب كل بند في مربع مستقل، وستظهر البنود كأقسام مرتبة للعملاء.</p>
+                  </div>
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{termsSections.length} بنود</span>
+                </div>
+                <form onSubmit={handleSaveTerms} className="space-y-4">
+                  {termsSections.map((section, index) => (
+                    <section key={index} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">{index + 1}</span>
+                          <h3 className="text-sm font-bold text-slate-800">{section.title || `بند ${index + 1}`}</h3>
+                        </div>
+                        {termsSections.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`حذف البند ${index + 1}`}
+                            className="h-9 gap-1.5 text-destructive hover:bg-destructive/5 hover:text-destructive"
+                            onClick={() => setTermsSections((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="hidden sm:inline">حذف البند</span>
+                          </Button>
+                        )}
+                      </div>
+                      <div className="grid gap-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`terms-title-${index}`}>عنوان البند</Label>
+                          <Input
+                            id={`terms-title-${index}`}
+                            value={section.title}
+                            onChange={(event) => setTermsSections((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item))}
+                            placeholder="مثال: سياسة الدفع"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`terms-body-${index}`}>نص البند</Label>
+                          <textarea
+                            id={`terms-body-${index}`}
+                            value={section.body}
+                            onChange={(event) => setTermsSections((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, body: event.target.value } : item))}
+                            rows={4}
+                            placeholder="اكتب تفاصيل هذا البند هنا..."
+                            required
+                            className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm leading-7 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          />
+                        </div>
+                      </div>
+                    </section>
+                  ))}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button type="button" variant="outline" className="gap-2" onClick={() => setTermsSections((current) => [...current, { title: "", body: "" }])}>
+                      <Plus className="h-4 w-4" />
+                      إضافة بند
                     </Button>
-                  )}
+                    {serializeLegalSections(termsSections) !== savedTermsContent && (
+                      <Button type="submit" disabled={termsSaving || termsSections.some((section) => !section.title.trim() || !section.body.trim())} className="gap-1.5">
+                        {termsSaving ? "جاري الحفظ..." : "حفظ الشروط والأحكام"}
+                      </Button>
+                    )}
+                  </div>
                 </form>
               </div>
 
               <div className="bg-white rounded-2xl border shadow-sm p-6">
-                <h2 className="font-bold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary" />سياسة الخصوصية</h2>
-                <p className="text-sm text-muted-foreground mb-4">تظهر لعملائك عند التسجيل وفي صفحة مستقلة</p>
-                <form onSubmit={handleSavePrivacy} className="space-y-3">
-                  <textarea
-                    value={privacyText}
-                    onChange={e => setPrivacyText(e.target.value)}
-                    rows={10}
-                    className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
-                  />
-                  {privacyText !== savedPrivacyText && (
-                    <Button type="submit" disabled={privacySaving} className="gap-1.5">
-                      {privacySaving ? "جاري الحفظ..." : "حفظ التعديلات"}
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-bold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary" />سياسة الخصوصية</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">قسّم سياسة الخصوصية إلى بنود واضحة وسهلة القراءة.</p>
+                  </div>
+                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{privacySections.length} بنود</span>
+                </div>
+                <form onSubmit={handleSavePrivacy} className="space-y-4">
+                  {privacySections.map((section, index) => (
+                    <section key={index} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">{index + 1}</span>
+                          <h3 className="text-sm font-bold text-slate-800">{section.title || `بند ${index + 1}`}</h3>
+                        </div>
+                        {privacySections.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`حذف البند ${index + 1}`}
+                            className="h-9 gap-1.5 text-destructive hover:bg-destructive/5 hover:text-destructive"
+                            onClick={() => setPrivacySections((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="hidden sm:inline">حذف البند</span>
+                          </Button>
+                        )}
+                      </div>
+                      <div className="grid gap-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`privacy-title-${index}`}>عنوان البند</Label>
+                          <Input
+                            id={`privacy-title-${index}`}
+                            value={section.title}
+                            onChange={(event) => setPrivacySections((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item))}
+                            placeholder="مثال: البيانات التي نجمعها"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor={`privacy-body-${index}`}>نص البند</Label>
+                          <textarea
+                            id={`privacy-body-${index}`}
+                            value={section.body}
+                            onChange={(event) => setPrivacySections((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, body: event.target.value } : item))}
+                            rows={4}
+                            placeholder="اكتب تفاصيل هذا البند هنا..."
+                            required
+                            className="w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm leading-7 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          />
+                        </div>
+                      </div>
+                    </section>
+                  ))}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button type="button" variant="outline" className="gap-2" onClick={() => setPrivacySections((current) => [...current, { title: "", body: "" }])}>
+                      <Plus className="h-4 w-4" />
+                      إضافة بند
                     </Button>
-                  )}
+                    {serializeLegalSections(privacySections) !== savedPrivacyContent && (
+                      <Button type="submit" disabled={privacySaving || privacySections.some((section) => !section.title.trim() || !section.body.trim())} className="gap-1.5">
+                        {privacySaving ? "جاري الحفظ..." : "حفظ سياسة الخصوصية"}
+                      </Button>
+                    )}
+                  </div>
                 </form>
               </div>
 

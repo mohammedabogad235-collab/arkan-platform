@@ -2,48 +2,14 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Shield } from "lucide-react";
 import { useSettings } from "@/lib/use-settings";
-
-const DEFAULT_PRIVACY = [
-  {
-    title: "1. التزامنا بحماية خصوصيتك",
-    body: "نأخذ خصوصية مستخدمينا على محمل الجد. توضح هذه السياسة كيفية جمع بياناتك الشخصية واستخدامها وحمايتها. باستخدامك لخدماتنا، فإنك توافق على ممارسات جمع البيانات المبينة هنا.",
-  },
-  {
-    title: "2. البيانات التي نجمعها",
-    body: "نجمع بيانات الحساب (الاسم، البريد الإلكتروني، رقم الهاتف، اسم المستخدم وكلمة المرور المشفرة)، وبيانات الطلبات (تفاصيل المشاريع، الباقة المختارة، تفضيلات الدفع)، والبيانات التقنية الضرورية (سجلات الدخول، نوع المتصفح).",
-  },
-  {
-    title: "3. كيف نستخدم بياناتك",
-    body: "نستخدم البيانات لإنشاء وإدارة حسابك، ومعالجة طلباتك والتواصل بشأنها، وتقديم الدعم الفني، وإرسال إشعارات عن حالة مشاريعك، وتحسين خدماتنا وتجربة المستخدم.",
-  },
-  {
-    title: "4. حماية بياناتك",
-    body: "نتخذ تدابير أمنية صارمة تشمل: تشفير كلمات المرور، استخدام جلسات آمنة (HTTPS)، والتحكم في وصول المدراء المعتمدين فقط إلى بيانات المستخدمين.",
-  },
-  {
-    title: "5. مشاركة البيانات مع الأطراف الثالثة",
-    body: "لا نبيع أو نشارك بياناتك الشخصية مع أطراف ثالثة لأغراض تجارية. قد نشارك بياناتك فقط بموافقتك الصريحة، أو للامتثال للقانون، أو لحماية حقوقنا القانونية.",
-  },
-  {
-    title: "6. حقوقك كمستخدم",
-    body: "يحق لك الاطلاع على بياناتك المحفوظة، وطلب تصحيح أي بيانات غير دقيقة، وطلب حذف حسابك وبياناتك، والاعتراض على استخدام بياناتك لأغراض معينة.",
-  },
-  {
-    title: "7. ملفات تعريف الارتباط",
-    body: "نستخدم ملفات تعريف الارتباط الضرورية فقط للحفاظ على جلسة تسجيل دخولك. لا نستخدمها للتتبع الإعلاني أو مشاركتها مع أطراف ثالثة.",
-  },
-  {
-    title: "8. التواصل معنا",
-    body: "إذا كان لديك أسئلة أو مخاوف بشأن سياسة الخصوصية، تواصل معنا مباشرة من خلال المنصة وسنرد عليك في أقرب وقت.",
-  },
-];
+import { DEFAULT_PRIVACY_SECTIONS, readLegalSections } from "@/lib/legal-content";
 
 // Calculate the date once outside the component.
 const lastUpdatedDate = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
 
 export default function Privacy() {
   const { data: settings, isLoading } = useSettings();
-  const customContent = settings?.privacyPolicy?.trim() || "";
+  const sections = readLegalSections(settings?.privacyPolicy || "", DEFAULT_PRIVACY_SECTIONS);
 
   return (
     // Added responsive padding
@@ -68,19 +34,20 @@ export default function Privacy() {
 
       {isLoading ? (
         <div className="bg-card rounded-2xl border p-12 text-center text-muted-foreground">جاري التحميل...</div>
-      ) : customContent ? (
-        <div className="bg-card rounded-2xl border shadow-sm p-8">
-          <div className="prose prose-lg max-w-none text-foreground leading-loose whitespace-pre-wrap">{customContent}</div>
-        </div>
       ) : (
-        <div className="prose prose-lg max-w-none space-y-6 text-foreground">
-          {(Array.isArray(DEFAULT_PRIVACY) ? DEFAULT_PRIVACY : []).map((section, i) => (
-            <section key={i} className="bg-card rounded-2xl p-6 border shadow-sm">
-              <h2 className="text-xl font-bold mb-4 text-primary">{section.title}</h2>
-              <p className="text-muted-foreground leading-relaxed">{section.body}</p>
+        <div className="space-y-4 sm:space-y-5">
+          {sections.map((section, i) => (
+            <section key={`${section.title}-${i}`} className="rounded-2xl border border-slate-200 bg-card p-5 shadow-sm transition-shadow hover:shadow-md sm:p-7">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold text-primary">
+                  {i + 1}
+                </span>
+                <h2 className="text-lg font-bold leading-7 text-foreground sm:text-xl">{section.title}</h2>
+              </div>
+              <p className="whitespace-pre-line break-words text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">{section.body}</p>
             </section>
           ))}
-          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center">
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center">
             <p className="text-muted-foreground mb-2">خصوصيتك تهمنا — نلتزم بحماية بياناتك دائماً</p>
             <p className="font-semibold text-foreground text-sm">
               آخر مراجعة: {new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long" })}
